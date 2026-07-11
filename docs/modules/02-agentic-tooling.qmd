@@ -1,0 +1,106 @@
+# Agentic Tooling: The Hands {#sec-tooling}
+
+> **Goal:** Move from a chatbot to an agent that can act on the world — search,
+> read, and write.
+
+A model on its own can only talk. Tools are what turn it into an agent. This
+module builds the shared toolbox — `tools.py` — that every scenario in the book
+imports. Three capabilities, each a `@tool`-decorated function following the
+same shape: a debug print so you can *see* the agent act, a `try/except` that
+returns an error string rather than raising, and a docstring the LLM reads to
+decide when to call it.
+
+## Custom web search (bypassing the broken wrapper)
+
+The first tool was also the first framework casualty. LangChain's DuckDuckGo
+wrapper broke against a library update:
+
+```text
+ModuleNotFoundError: ddgs
+```
+
+Rather than pin around a fragile wrapper, the fix was to build the tool directly
+on the `DDGS` library:
+
+```python
+from crewai.tools import tool
+from duckduckgo_search import DDGS
+
+@tool("search_internet")
+def search_internet(query: str):
+    """Search the internet for the latest public information."""
+    print(f"--- [ACTION] Searching Web for: {query} ---")
+    try:
+        # The "Fix": using DDGS() directly instead of the LangChain wrapper
+        with DDGS() as ddgs:
+            results = [r['body'] for r in ddgs.text(query, max_results=3)]
+            return "\n\n".join(results)
+    except Exception as e:
+        return f"Error: {e}"
+```
+
+::: {.callout-tip}
+## Mechanic: resilient tools
+Building a custom `@tool` on the raw library instead of a framework wrapper
+creates a tool that doesn't break when the *larger* framework updates. The
+fewer layers between your tool and the thing it wraps, the fewer moving parts
+can silently change under you.
+:::
+
+## Local file access (the seed of RAG)
+
+`read_local_file` is what turns the agent from a general-purpose chatbot into an
+analyst grounded in *private* data. It's deliberately plain:
+
+```python
+@tool("read_local_file")
+def read_local_file(filename: str):
+    """Read the contents of a local text file."""
+    print(f"--- [ACTION] Reading Local File: {filename} ---")
+    try:
+        with open(filename, 'r') as file:
+            return file.read()
+    except Exception as e:
+        return f"Error: {e}"
+```
+
+The payoff of this tool — contrasting public web narrative against a private
+local file — is explored in @sec-local-rag.
+
+## System write-access (permanent records)
+
+`write_to_file` lets the agent archive its output, closing the loop from
+"reasoning" to "artifact on disk":
+
+```python
+@tool("write_to_file")
+def write_to_file(content: str, filename: str):
+    """Write text to a local file to create a permanent record."""
+    print(f"--- [ACTION] Writing to File: {filename} ---")
+    try:
+        with open(filename, 'w') as file:
+            file.write(content)
+        return f"Successfully archived to {filename}"
+    except Exception as e:
+        return f"Error: {e}"
+```
+
+## The connection layer: the "Magic String"
+
+Wiring a local Ollama model into CrewAI surfaced a type conflict between
+`langchain_ollama` and CrewAI's own types:
+
+```text
+Pydantic ValidationError
+```
+
+The stable workaround is to pass the model as a *string* rather than an object:
+
+```python
+llm = "ollama/llama3.1"
+```
+
+This hands the connection off to the underlying LiteLLM layer and sidesteps the
+Pydantic validation entirely. It's convenient and stable — but as
+@sec-context-truncation shows, this same magic string has a blind spot that
+causes one of the nastier failures in the whole project.

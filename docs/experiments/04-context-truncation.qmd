@@ -1,0 +1,140 @@
+# Silent Context-Window Truncation {#sec-context-truncation}
+
+> **The question:** The PDF tool works perfectly in isolation. So why does the
+> agent produce a fluent, confident, *completely wrong* summary of a real paper?
+
+This is the sharpest failure in the project so far, because nothing *looks*
+broken. No exception, no refusal, no empty output — just a normal-sounding answer
+that happens to be false. It took a full investigation to find the cause, and the
+cause was not where anyone would first look.
+
+## The setup
+
+`scenarios/05_document_summarizer.py` gives one agent the `read_pdf_file` tool
+and asks it to summarize a PDF passed on the command line. The test document was
+the Transformer paper, *"Attention Is All You Need"* — about 39,600 characters,
+roughly **10,200 tokens** of extracted text.
+
+```bash
+python scenarios/05_document_summarizer.py 1706.03762v7.pdf
+```
+
+## What actually happened
+
+The tool fired correctly — the debug line confirms it read the file and returned
+the real opening text:
+
+```text
+--- [ACTION] Reading PDF File: 1706.03762v7.pdf ---
+Tool read_pdf_file executed with result: Provided proper attribution is
+provided, Google hereby grants permission to reproduce the tables and figures
+in this paper solely for use in journalistic or scholarly works.
+Attention Is All You Need ...
+```
+
+And yet the agent's final answer was this:
+
+```text
+It appears that you've provided a series of images and diagrams that
+demonstrate the attention mechanism in neural networks...
+
+The captions for these images are:
+1. Figure 3: An example of the attention mechanism following long-distance
+   dependencies in the encoder self-attention in layer 5 of 6.
+2. Figures 4-5: Attention heads involved in anaphora resolution and
+   structure-based behavior, respectively.
+
+Since there is no specific question or problem to solve, I will provide a
+general analysis of these images...
+```
+
+This is not a summary of the paper. It's a description of "images and diagrams"
+— and critically, the figures it names (Figures 3, 4, 5) are the very *last*
+~1,500 characters of a 39,600-character document. The model never saw the title,
+the abstract, the architecture, or the results. It saw the tail, and
+confabulated a plausible-sounding completion from it.
+
+## The investigation
+
+The first instinct — "the PDF tool is buggy" — was wrong. Re-running the tool in
+isolation confirmed it extracted the full **39,625 characters** cleanly. The
+problem was downstream: the model was only *receiving* a fraction of that.
+
+The culprit is Ollama's default context window (~2048 tokens). The tool's
+~10,200-token output was silently truncated before it reached the model.
+
+The obvious fix — pass a larger `num_ctx` — turned into a rabbit hole. Every
+attempt to raise the context from CrewAI's side had **no effect**:
+
+- `LLM(model="ollama/llama3.1", num_ctx=16384)` → ignored
+- `additional_params={"num_ctx": 16384}` → ignored
+- `additional_params={"extra_body": {"options": {"num_ctx": 16384}}}` → ignored
+- even restarting the Ollama *server* with a larger default (`-c 16384`) →
+  still ignored through this path
+
+Direct API probing revealed why. CrewAI's `ollama/<model>` magic string routes
+through Ollama's **OpenAI-compatible** endpoint (`/v1/chat/completions`), and that
+endpoint ignores per-request `num_ctx` in every form. The native endpoints do
+honor it — which is what made the difference measurable:
+
+| Path | How `num_ctx` was passed | Prompt tokens processed |
+| :--- | :--- | :--- |
+| `/v1/chat/completions` (what CrewAI uses) | any form | **~2,050** (capped) |
+| `/api/chat` (native) | `options.num_ctx: 16384` | **10,198** (full doc) |
+| `/v1/chat/completions` with a **custom model** | baked into Modelfile | **10,198** (full doc) |
+
+The only thing that made `/v1` respect the larger window was baking the context
+length into the *model definition itself*.
+
+## The fix
+
+Define a custom model via a Modelfile (`Modelfile.llama3.1-ctx16k`):
+
+```dockerfile
+FROM llama3.1
+PARAMETER num_ctx 16384
+```
+
+Create it once:
+
+```bash
+ollama create llama3.1-ctx16k -f Modelfile.llama3.1-ctx16k
+```
+
+Then point the scenario at that model name instead of trying to pass options at
+call time:
+
+```python
+llm = LLM(model="ollama/llama3.1-ctx16k")
+```
+
+Re-running the scenario now produces an **accurate** summary — it correctly
+describes self-attention replacing recurrence and convolution, the BLEU 41.8
+result on English-to-French, and the paper's generalization to English
+constituency parsing. Real content, not orphaned figure captions.
+
+## The mechanic
+
+::: {.callout-important}
+## A model hitting a context ceiling fails *silently*
+It does not raise. It does not refuse. It receives a truncated prompt and returns
+a normal-looking, confidently-worded answer built from whatever fit in the
+window. This is more dangerous than a dropped tool call or an explicit error,
+because the output *looks trustworthy.*
+:::
+
+Two warning signs to watch for:
+
+1. **A fluent summary that only reflects one slice of the source** (e.g., only
+   the end of a document) is a signature of truncation, not a content problem.
+2. **Any tool whose output length is unbounded** — web search, file reads, PDF
+   extraction — carries this risk with *every* scenario that still uses a bare
+   `"ollama/llama3.1"` string.
+
+::: {.callout-note}
+## The ceiling moves; it doesn't disappear
+`num_ctx=16384` raises the limit — it doesn't remove it. A long enough document
+will still truncate. The robust long-term answer is map-reduce chunked
+summarization, which handles arbitrarily long inputs at the cost of more code and
+more model calls. That's on the @sec-roadmap.
+:::

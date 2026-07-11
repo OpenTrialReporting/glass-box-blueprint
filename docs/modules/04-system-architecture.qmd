@@ -1,0 +1,70 @@
+# System Architecture: The Frame {#sec-architecture}
+
+> **Goal:** Move from a single script to a professional, scalable library.
+
+The project began as one monolithic `agent.py`. That was fine for a first agent
+and painful the moment you wanted to A/B test personas or reuse a tool. This
+module documents the refactor from *scripts* to a *system*.
+
+## Monolith → modular
+
+The decisive split separates **capabilities** from **execution**:
+
+- **`tools.py` (The Hands)** — every capability (search, read, write, PDF
+  parsing) defined *once*.
+- **`scenarios/` (The Brains)** — lightweight scripts that import the toolbox
+  and define a specific role, goal, and task.
+
+The benefit is instant A/B testing: swapping a persona means editing a small
+scenario file, not duplicating the plumbing. The persona comparison in
+@sec-persona-steering only works cleanly *because* both agents pull from the same
+`tools.py`.
+
+## The path problem
+
+Splitting scenarios into a subfolder immediately broke imports:
+
+```text
+ModuleNotFoundError: tools
+```
+
+A script in `scenarios/` can't see the root `tools.py` by default. Every scenario
+therefore opens with an explicit `sys.path` fix:
+
+```python
+import sys
+import os
+
+# Tell Python to look in the root folder for tools.py
+parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.append(parent_dir)
+
+from tools import read_pdf_file
+from crewai import LLM, Agent, Task, Crew, Process
+```
+
+::: {.callout-note}
+## A non-obvious gotcha: save before you run
+An early confusing failure — `ValidationError: role missing` — turned out to be
+nothing to do with code. The editor's unsaved buffer hadn't been flushed to
+disk before the terminal run. On a fast edit-run loop it's easy to execute a
+*stale* file. If a change "isn't taking effect," confirm the file is actually
+saved (`Cmd + S`) before debugging further.
+:::
+
+## The shape of a scenario
+
+Every scenario follows the same skeleton, which makes them easy to read and diff:
+
+1. Fix the path and import from `tools.py`.
+2. Configure the LLM.
+3. Define one or more `Agent`s (role, goal, backstory, tools).
+4. Define the `Task`(s).
+5. Assemble a `Crew` and `.kickoff()`.
+
+::: {.callout-note}
+## API drift
+CrewAI renamed its execution method along the way — an early
+`AttributeError: ... start()` was resolved by switching to `.kickoff()`. Local
+agent frameworks move fast; pin versions and expect method renames between them.
+:::

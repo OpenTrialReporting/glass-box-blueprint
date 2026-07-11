@@ -1,0 +1,60 @@
+# Behavioral Engineering: The Brain {#sec-behavioral}
+
+> **Goal:** Steer the model's *reasoning process* — not just its tone — through
+> persona and prompt design.
+
+Once an agent can act, the question becomes *how* it thinks. This module treats
+the CrewAI `backstory` not as flavor text but as a cognitive filter that changes
+what the model attends to, and it establishes the "boring prompting" principle
+that keeps tool execution reliable.
+
+## Persona as a cognitive filter
+
+The headline experiment (detailed in @sec-persona-steering) gives two agents the
+*same* tool and the *same* model, differing only in persona. The "Analyst"
+accepts claims and summarizes; the "Skeptic" hunts for discrepancies and labels
+results as "Hype" or "Genuine."
+
+The difference isn't stylistic. The skeptic changes its **filtering criteria** —
+it shifts from *summarization mode* to *verification mode*.
+
+::: {.callout-tip}
+## Mechanic: the backstory steers synthesis
+In CrewAI the `backstory` acts as a set of behavioral constraints applied
+during the model's synthesis phase. Changing the persona changes which
+information the agent treats as salient and how hard it interrogates its own
+sources.
+:::
+
+## The "Boring" prompting principle
+
+A subtle but repeatable failure emerged with multi-agent scenarios: agents would
+*roleplay* tool calls — emitting JSON that looked like a tool invocation instead
+of actually executing one — or refuse tasks framed around "secrets."
+
+High-intensity words (**Spy**, **Secret**, **Heist**, **Extract**) trip RLHF
+safety guardrails. The fix was to re-frame the same task in neutral, procedural
+language:
+
+| Trigger framing | "Boring" framing |
+| :--- | :--- |
+| Corporate Spy | Compliance Auditor |
+| Steal / extract secrets | Review internal records |
+| Heist | Administration task |
+
+::: {.callout-important}
+## Mechanic: neutral language keeps tools firing
+Professional, procedural vocabulary (Audit, Compliance, Administration) lowers
+the chance of a safety trigger and *raises* the reliability of real tool
+execution. When an agent starts simulating tool calls instead of making them,
+suspect the prompt's vocabulary before the plumbing.
+:::
+
+## Constraint testing and gap analysis
+
+The module also establishes multi-source verification logic and "gap analysis" —
+synthesizing a public narrative against an internal truth. Those capabilities are
+exercised end-to-end in the Field Notes:
+
+- Grounding on private data → @sec-local-rag
+- What happens when public and private truths *conflict* → @sec-truth-conflict

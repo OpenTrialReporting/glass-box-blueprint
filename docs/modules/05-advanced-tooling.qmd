@@ -1,0 +1,84 @@
+# Advanced Tooling: The Super-Powers {#sec-advanced-tooling}
+
+> **Goal:** Move beyond plain text files to richer, messier data types.
+
+This is the project's current frontier. The first milestone — PDF/document
+parsing — is complete; two more (dynamic code execution and external API
+integration) are on the @sec-roadmap.
+
+## PDF parsing: `read_pdf_file`
+
+The new tool follows the exact conventions of the existing toolbox (debug print,
+`try/except` returning error strings) and uses `pypdf` to extract text page by
+page:
+
+```python
+from pypdf import PdfReader
+
+@tool("read_pdf_file")
+def read_pdf_file(filename: str):
+    """Read and extract all text from a local PDF file."""
+    print(f"--- [ACTION] Reading PDF File: {filename} ---")
+    try:
+        reader = PdfReader(filename)
+        pages = [page.extract_text() or "" for page in reader.pages]
+        text = "\n\n".join(pages).strip()
+        if not text:
+            return f"No extractable text found in {filename}."
+        return text
+    except Exception as e:
+        return f"Error: {e}"
+```
+
+### One deliberate design choice
+
+Note the explicit `"No extractable text found"` branch. An image-only or scanned
+PDF extracts to an empty string — and there's a real difference between *"the
+tool succeeded and the document is empty"* and *"the tool found nothing
+extractable."* Returning a clear signal rather than a silent empty string means
+the LLM (and you) can tell those two cases apart.
+
+### Verifying the tool in isolation
+
+Before wiring it into an agent, the tool was checked against all three paths.
+Two are pure Python and reproducible anywhere:
+
+```python
+from tools import read_pdf_file
+
+# Blank PDF -> the "no extractable text" branch
+print(read_pdf_file.func("/tmp/blank_test.pdf"))
+# Missing file -> the except branch
+print(read_pdf_file.func("/tmp/does_not_exist.pdf"))
+```
+
+```text
+--- [ACTION] Reading PDF File: /tmp/blank_test.pdf ---
+No extractable text found in /tmp/blank_test.pdf.
+--- [ACTION] Reading PDF File: /tmp/does_not_exist.pdf ---
+Error: [Errno 2] No such file or directory: '/tmp/does_not_exist.pdf'
+```
+
+The third path — a PDF *with* real text — extracts correctly too (verified
+against a hand-built PDF containing a text stream).
+
+::: {.callout-tip}
+## Mechanic: decouple the tool from the agent
+A capability existing in `tools.py` is not the same as an agent *having* it. The
+tool worked perfectly in isolation here — which is exactly why the failure in
+@sec-context-truncation was so instructive: the bug was never in the tool.
+:::
+
+## Trying it with a real agent
+
+The tool is exercised by `scenarios/05_document_summarizer.py`, which gives a
+single agent the `read_pdf_file` tool and asks it to summarize a PDF passed on
+the command line:
+
+```bash
+python scenarios/05_document_summarizer.py path/to/document.pdf
+```
+
+Running this against a real research paper is where the project hit its most
+subtle failure to date — a *confidently wrong* summary — and the investigation
+that followed is the subject of @sec-context-truncation.

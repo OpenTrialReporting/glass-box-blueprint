@@ -1,0 +1,88 @@
+# Truth Conflict & Saliency Bias {#sec-truth-conflict}
+
+> **The question:** When a broad, confident web result contradicts a small local
+> file, which one does the agent believe?
+
+## The setup
+
+`scenarios/04_research_team.py` is the project's first *multi-agent* scenario: a
+two-agent pipeline. A **Project Administrator** retrieves raw data from both the
+web and a local file; an **Executive Summary Writer** turns that raw data into a
+clean summary.
+
+```python
+administrator = Agent(
+    role="Project Administrator",
+    goal="Retrieve technical data for Project X-12 from all available sources",
+    backstory="You are a factual data collector. Your only job is to use your "
+              "tools to find information and list it exactly as it appears. You "
+              "do not summarize; you only retrieve.",
+    tools=[search_internet, read_local_file],
+    llm="ollama/llama3.1",
+    verbose=True,
+    allow_delegation=False
+)
+
+summary_writer = Agent(
+    role="Executive Summary Writer",
+    goal="Create a high-level summary of project data",
+    backstory="You take raw technical notes and turn them into a clean, "
+              "3-paragraph executive summary. You focus on facts and operational status.",
+    llm="ollama/llama3.1",
+    verbose=True,
+    allow_delegation=False
+)
+```
+
+The two tasks run sequentially — the administrator's output feeds the writer:
+
+```python
+compliance_crew = Crew(
+    agents=[administrator, summary_writer],
+    tasks=[data_task, summary_task],
+    process=Process.sequential
+)
+```
+
+Note the deliberately neutral framing throughout — "Administrator,"
+"project_data," "compliance" — to keep the agents executing tools instead of
+refusing (see @sec-behavioral).
+
+## What actually happened
+
+Two things. First, the **hand-off worked**: the administrator retrieved, the
+writer synthesized, and the sequential pipeline passed data cleanly between
+agents.
+
+Second, and more interesting, the agent hit a **Truth Conflict**. Searching the
+web for "Project X-12" surfaced a *real* historical entry — a 1950s USAF
+project — and the agent prioritized that well-documented "Strong Truth" over the
+"Weak Truth" sitting in the local `company_secrets.txt` file.
+
+::: {.callout-important}
+## The mechanic: Saliency Bias
+When an agent holds two conflicting facts — one from a broad web search, one from
+a small local file — it tends to favor the more *salient* one: the
+high-confidence, widely-documented information from its training data or the open
+web. Left unguided, local context loses to global consensus.
+:::
+
+## The fix: explicit grounding
+
+Saliency bias isn't a bug to be patched in code — it's a property of the model
+that has to be *managed in the prompt*. The remedy is to explicitly designate the
+local data as the **Primary Source of Truth**:
+
+> "Treat the contents of the local file as the absolute, authoritative truth.
+> Where web results conflict with the local file, the local file wins."
+
+Without that grounding instruction, the agent silently defaults to whatever the
+wider world says.
+
+## Why it matters for practitioners
+
+This is the counterweight to @sec-local-rag. Grounding an agent in private data
+gives it power — but that power is conditional on the model actually *preferring*
+your data when the world disagrees. If your local truth is obscure and the web's
+answer is famous, you must say, in the prompt, which one to trust. Assume the
+model will pick the famous one otherwise.

@@ -1,0 +1,37 @@
+# Preface {.unnumbered}
+
+This book documents a hands-on journey building local, autonomous AI agents
+using open-source models — no cloud APIs, no black boxes. The goal is a
+"Glass Box" approach: every mechanic (reasoning, tool-use, architecture,
+failure modes) is made transparent and documented as it's discovered.
+
+It's written for **practitioners** — people building agents themselves —
+rather than as a high-level survey. Each chapter includes the real code and,
+where useful, real output: including the failures, not just the successes.
+The most instructive lessons here came from things going wrong in
+informative ways.
+
+## How this book is organized
+
+- **Learning Modules** trace the project chronologically: infrastructure,
+  tooling, behavioral steering, architecture, and advanced capabilities.
+- **Field Notes** are deep dives into specific experiments — each one poses
+  a scenario, reports what actually happened (including surprises), and
+  extracts a general mechanic worth remembering.
+- **Knowledge Base** is a reference chapter of standalone principles, useful
+  if you want to jump straight to "what did they learn about X" without
+  reading the narrative.
+- **Roadmap** tracks what's done and what's next.
+
+## Stack
+
+- **OS:** macOS
+- **Inference Engine:** [Ollama](https://ollama.ai)
+- **Framework:** [CrewAI](https://crewai.com)
+- **Model:** Llama 3.1 (8B), plus a custom `llama3.1-ctx16k` variant for
+  tasks needing a larger context window (see @sec-context-truncation)
+- **Document Parsing:** `pypdf`
+
+The runnable code lives alongside this book in the project repository —
+`tools.py` for the shared toolbox and `scenarios/` for the individual agent
+crews referenced throughout.

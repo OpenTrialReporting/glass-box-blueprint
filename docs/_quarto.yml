@@ -1,0 +1,37 @@
+project:
+  type: book
+
+book:
+  title: "The Glass Box Blueprint"
+  subtitle: "A Practitioner's Journey Building Local AI Agents"
+  author: "agentexample"
+  date: today
+  repo-url: https://github.com/
+  chapters:
+    - index.qmd
+    - part: "Learning Modules"
+      chapters:
+        - modules/01-infrastructure.qmd
+        - modules/02-agentic-tooling.qmd
+        - modules/03-behavioral-engineering.qmd
+        - modules/04-system-architecture.qmd
+        - modules/05-advanced-tooling.qmd
+    - part: "Field Notes"
+      chapters:
+        - experiments/01-persona-steering.qmd
+        - experiments/02-local-rag.qmd
+        - experiments/03-truth-conflict.qmd
+        - experiments/04-context-truncation.qmd
+    - knowledge-base.qmd
+    - roadmap.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    code-fold: false
+    code-tools: true
+    highlight-style: github
+
+execute:
+  freeze: auto

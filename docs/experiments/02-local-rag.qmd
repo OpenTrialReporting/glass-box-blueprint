@@ -1,0 +1,74 @@
+# Local RAG: The Truth Gap {#sec-local-rag}
+
+> **The question:** What happens when you give one agent both a window on the
+> public world (web search) and a private ground truth (a local file)?
+
+## The setup
+
+`scenarios/03_corporate_spy.py` gives a single agent three tools —
+`search_internet`, `read_local_file`, and `write_to_file` — and asks it to audit
+a fictional "Project X-12" by reconciling public and private data.
+
+Note the persona: framed as a *Chief Intelligence Officer* doing a *gap
+analysis*, not a "spy stealing secrets." (The vocabulary matters — see
+@sec-behavioral.)
+
+```python
+intel_officer = Agent(
+    role="Chief Intelligence Officer",
+    goal="Audit the status of Project X-12 by synthesizing public and private data",
+    backstory="You are the head of corporate intelligence. Your specialty is "
+              "finding discrepancies between what a company says publicly and "
+              "what is actually happening internally. You are thorough and "
+              "prioritize evidence over claims.",
+    tools=[search_internet, read_local_file, write_to_file],
+    llm="ollama/llama3.1",
+    verbose=True,
+    allow_delegation=False
+)
+```
+
+The task is an explicit four-step procedure: search the web, read
+`company_secrets.txt`, perform a gap analysis, then archive the result to
+`final_report.txt`.
+
+```python
+audit_and_archive_task = Task(
+    description=(
+        "1. Conduct a web search for 'Project X-12' to establish the public narrative.\n"
+        "2. Retrieve the internal truth by reading 'company_secrets.txt'.\n"
+        "3. Perform a gap analysis between the public image and the internal reality.\n"
+        "4. Archive the final findings into a document named 'final_report.txt'."
+    ),
+    expected_output="A confirmation message stating that the final audit report has been written to final_report.txt",
+    agent=intel_officer
+)
+```
+
+## What actually happened
+
+The web search for a fictional project returned essentially nothing — a "null"
+result. Rather than stalling, the agent **shifted its reliance** to the local
+file, read the internal details, and produced a gap analysis contrasting the
+public silence against the private reality. It then wrote the report to disk,
+completing the full read → reason → archive loop.
+
+::: {.callout-tip}
+## The mechanic
+A local file-reading tool *grounds* the LLM in "Private Truths." That single
+capability transforms a general-purpose chatbot into a specialized internal
+analyst: it now has a source of truth that isn't in its training data and isn't
+on the web. This is retrieval-augmented generation at its most minimal — no
+vector database required, just a file and a tool.
+:::
+
+## Why it matters for practitioners
+
+You don't need a RAG framework to get the core benefit of RAG. A plain
+`read_local_file` tool plus a web-search tool is enough to give an agent a
+"truth gap analysis" capability. The interesting behavior — gracefully falling
+back from an empty web result to the local ground truth — emerged on its own
+once both tools were available.
+
+But grounding has a failure mode. What happens when the *web* has a confident
+answer that contradicts the local file? That's @sec-truth-conflict.

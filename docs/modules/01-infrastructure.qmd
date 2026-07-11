@@ -1,0 +1,61 @@
+# Infrastructure: The Foundation {#sec-infrastructure}
+
+> **Goal:** Establish a zero-friction local execution environment — no cloud
+> APIs, no hosted inference.
+
+Every agent in this book runs against a model on the same laptop it's developed
+on. That constraint drives the whole stack: a local inference engine (Ollama),
+an isolated Python environment, and a handful of macOS-specific gotchas resolved
+early so they never resurface.
+
+## Milestones
+
+- **Local inference** — Ollama serving Llama 3.1 (8B).
+- **Environment isolation** — Python 3.12 in a `venv`.
+- **IDE** — Cursor with the Python extensions.
+- **Path mastery** — resolving macOS `zsh`/`pip` mappings.
+
+## The friction that mattered
+
+Two environment problems cost real time up front. Both are the kind of thing
+that reads as trivial in hindsight but blocks all progress until solved.
+
+### `pip` is not `pip3`
+
+On a fresh macOS shell:
+
+```text
+zsh: command not found: pip
+```
+
+macOS does not map `pip` to `pip3` by default. Rather than symlinking system
+binaries, the durable fix is to always go through the interpreter and work
+inside a `venv`:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+### Python 3.9 can't run CrewAI
+
+CrewAI (and modern Pydantic) lean on `X | Y` union type hints, which are a
+syntax error before Python 3.10:
+
+```text
+TypeError: unsupported operand type(s) for |
+```
+
+The fix was to install Python 3.12 via Homebrew and build the `venv` against it.
+This is why 3.12 is pinned throughout the project — it's not incidental, it's a
+hard framework requirement.
+
+::: {.callout-note}
+## Practitioner takeaway
+A `venv` on macOS is non-negotiable, not a nicety. Local AI libraries have
+strict, mutually conflicting dependency requirements, and building against
+"System Python" invites corruption you'll spend a day untangling. Pin the
+interpreter version explicitly and install everything through
+`python -m pip`.
+:::

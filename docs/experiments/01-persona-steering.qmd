@@ -1,0 +1,74 @@
+# Persona Steering: Analyst vs. Skeptic {#sec-persona-steering}
+
+> **The question:** If two agents share the same model and the same tool, can the
+> *persona* alone change what they actually do — not just how they sound?
+
+## The setup
+
+Two scenarios, identical except for the agent's `role`, `goal`, and `backstory`.
+Both use Llama 3.1 and both get exactly one tool: `search_internet`.
+
+### The Analyst
+
+```python
+analyst = Agent(
+    role="Senior Market Analyst",
+    goal="Find and summarize the 3 most important breakthroughs in AI agents from the last 6 months",
+    backstory="You are a world-class tech analyst. You excel at filtering noise "
+              "and finding actual signal in tech news. Your reports are objective and concise.",
+    tools=[search_internet],
+    llm="ollama/llama3.1",
+    verbose=True,
+    allow_delegation=False
+)
+```
+
+Its task asks for the "top 3 breakthroughs" and why they matter.
+
+### The Skeptic
+
+```python
+skeptic = Agent(
+    role="Skeptical Tech Critic",
+    goal="Critically analyze 3 AI breakthroughs and expose whether they are "
+         "actually revolutionary or just marketing hype.",
+    backstory="You are a cynical technology expert who hates hype. You believe "
+              "most 'breakthroughs' are just rebranded old tech. You only believe "
+              "a claim is real if you find evidence from at least two different "
+              "sources. You are blunt, critical, and unimpressed.",
+    tools=[search_internet],
+    llm="ollama/llama3.1",
+    verbose=True,
+    allow_delegation=False
+)
+```
+
+Its task asks it to label each claim `Genuine` or `Hype`.
+
+## What actually happened
+
+The skeptic didn't just adopt a grumpier tone. It changed its **behavior**:
+
+- It actively searched for *discrepancies* rather than confirmations.
+- It applied a multi-source bar ("at least two different sources") before
+  accepting a claim.
+- It produced a genuinely different *artifact* — a labeled verdict per claim,
+  not a neutral summary.
+
+The analyst summarized. The skeptic *verified*.
+
+::: {.callout-tip}
+## The mechanic
+In CrewAI the `backstory` is not roleplay — it's a set of behavioral constraints
+applied during the model's synthesis phase. It steers the model's internal
+reasoning, changing its **filtering criteria**. The same model + same tool +
+different backstory = a different cognitive mode: summarization vs. verification.
+:::
+
+## Why it matters for practitioners
+
+Persona is a cheap, powerful control surface. Before reaching for a different
+model or a more elaborate tool chain, ask whether the behavior you want is really
+a *filtering* change — and if so, encode it in the backstory. "You only believe a
+claim with two independent sources" is a one-line change that turns a summarizer
+into an auditor.

@@ -1,0 +1,90 @@
+# Knowledge Base {#sec-knowledge-base}
+
+A reference of the standalone principles discovered while building this system.
+Each links to the narrative chapter where it was first demonstrated, so you can
+jump straight to "what did they learn about X" without reading front to back.
+
+## Infrastructure & environment
+
+**Virtual environments are non-negotiable.** Local AI libraries (CrewAI,
+Pydantic) have strict, conflicting dependency requirements. A `venv` prevents
+"System Python" corruption and pins the Python version (3.12) needed for modern
+type-hint support. → @sec-infrastructure
+
+**The "Magic String" connection.** Passing the model as a string
+(`"ollama/llama3.1"`) lets the underlying LiteLLM layer handle the connection,
+bypassing Pydantic validation errors that arise when passing typed LLM objects.
+Convenient and stable — but see its blind spot below. → @sec-tooling
+
+## Agentic tooling
+
+**Build resilient tools on raw libraries.** A custom `@tool` written against the
+raw `DDGS` library instead of a framework wrapper doesn't break when the larger
+framework updates. Fewer layers, fewer silent changes. → @sec-tooling
+
+**Local RAG needs no vector database.** Combining a web-search tool with a
+local file-reader creates a "truth gap analysis" capability — contrasting public
+marketing against internal reality — with nothing more than a file and a tool.
+→ @sec-local-rag
+
+**Tools should signal "found nothing" explicitly.** `read_pdf_file` returns an
+explicit "no extractable text found" message for image-only PDFs rather than a
+silent empty string, so the caller can distinguish *success-but-empty* from
+*nothing-extractable*. → @sec-advanced-tooling
+
+## Behavioral engineering
+
+**The backstory is a cognitive filter, not roleplay.** Switching a persona from
+"Analyst" to "Skeptic" changes the agent's *filtering criteria* — from
+summarization mode to verification mode. → @sec-persona-steering
+
+**The "Boring" prompting principle.** High-intensity words (Spy, Secret, Heist,
+Extract) trip RLHF safety guardrails and cause refusals or simulated tool calls.
+Neutral, procedural language (Audit, Compliance, Administration) keeps real tool
+execution reliable. → @sec-behavioral
+
+**Saliency bias & truth conflict.** Given a broad web result that contradicts a
+small local file, the model defaults to the more *salient* (widely-documented)
+information. To win, the prompt must explicitly designate the local data as the
+"Primary Source of Truth." → @sec-truth-conflict
+
+## The ReAct loop
+
+The reasoning cycle every scenario runs on:
+
+1. **Input** — the user gives a task.
+2. **Reasoning** — the agent decides it needs more info ("I need to search").
+3. **Action** — it calls a tool (e.g., `search_internet`).
+4. **Observation** — the tool returns raw text.
+5. **Synthesis** — the agent reads the result and decides whether the goal is met
+   or another action is needed.
+
+## System architecture
+
+**Separate capabilities from execution.** Centralizing tools in `tools.py`
+creates a "scenario library": rapid A/B testing of different agents against the
+same tools, with no duplicated plumbing. → @sec-architecture
+
+## Infrastructure limits & failure modes
+
+**Silent context-window truncation.** A model that truncates its input doesn't
+error — it returns a confident, normal-looking answer built from whatever fit in
+the window. Ollama's ~2048-token default is easily exceeded by tool outputs.
+Watch for summaries that read fluently but focus on only a narrow slice of the
+source (e.g., only a document's end). → @sec-context-truncation
+
+**The Magic String has a blind spot.** The `"ollama/<model>"` string routes
+through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which does
+*not* honor per-request generation options like `num_ctx` — not via `LLM()`
+kwargs, `additional_params`, or `extra_body`, and not even after restarting the
+server with a larger default. To control Ollama-specific parameters reliably,
+bake them into a custom model via a Modelfile (`PARAMETER num_ctx 16384`) and
+reference that model by name. → @sec-context-truncation
+
+## Final summary for the community
+
+Building local agents is less about the "perfect prompt" and more about the
+**perfect loop**. Combine a local inference engine (Ollama), a structured
+framework (CrewAI), and custom-built tools, and you get a "Glass Box" system
+where the AI's reasoning is transparent, its data is private, and its
+capabilities are modular.

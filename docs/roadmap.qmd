@@ -1,0 +1,73 @@
+# Roadmap {#sec-roadmap}
+
+Where the project has been and where it's going. The four foundational modules
+are complete; Module 5 is the current frontier.
+
+## Completed
+
+### ✅ Module 1 — Infrastructure {#sec-roadmap-m1}
+Zero-friction local execution. → @sec-infrastructure
+
+- Local inference (Ollama + Llama 3.1)
+- Environment isolation (Python 3.12 + venv)
+- IDE optimization (Cursor + Python extensions)
+- Path mastery (macOS `zsh`/`pip` mappings)
+
+### ✅ Module 2 — Agentic Tooling
+From chatbot to actor. → @sec-tooling
+
+- Custom web search (direct `DDGS`, bypassing the broken wrapper)
+- Local RAG (`read_local_file`)
+- System write-access (`write_to_file`)
+
+### ✅ Module 3 — Behavioral Engineering
+Steering the model's reasoning. → @sec-behavioral
+
+- Persona steering (Analyst vs. Skeptic)
+- Constraint testing (multi-source verification)
+- Gap analysis (public narrative vs. internal truth)
+
+### ✅ Module 4 — System Architecture
+Script → library. → @sec-architecture
+
+- Modularization (decoupling `tools.py` from scenarios)
+- Dynamic path management (`sys.path`)
+- Scenario library (a suite of specialized roles)
+
+## Current focus
+
+### 🟣 Module 5 — Advanced Tooling
+Beyond plain text. → @sec-advanced-tooling
+
+- [x] **PDF/document parsing** — `read_pdf_file` in `tools.py`, exercised by
+  `scenarios/05_document_summarizer.py` (and the source of @sec-context-truncation)
+- [ ] **Dynamic execution** — a tool that runs Python code to solve math/data problems
+- [ ] **External API integration** — connecting to real services (Calendar, Slack)
+
+## Next
+
+### 🔴 Module 6 — Deterministic Control
+From probabilistic guessing to controlled workflows.
+
+- [ ] Transition from CrewAI to LangGraph
+- [ ] Cyclic graphs (the self-correction / review loop)
+- [ ] Human-in-the-loop (manual approval breakpoints)
+
+## Known limitations carried forward
+
+- **Context ceiling.** The `llama3.1-ctx16k` fix raises the truncation ceiling to
+  16k tokens but doesn't remove it; map-reduce chunked summarization is the
+  robust long-term answer. → @sec-context-truncation
+- **Bare magic strings.** Scenarios still using `"ollama/llama3.1"` remain
+  exposed to silent truncation on any long tool output.
+
+## Current stack
+
+| Layer | Choice |
+| :--- | :--- |
+| OS | macOS |
+| Inference engine | Ollama |
+| Framework | CrewAI |
+| Model | Llama 3.1 (8B) + custom `llama3.1-ctx16k` (see `Modelfile.llama3.1-ctx16k`) |
+| Document parsing | `pypdf` |
+| IDE | Cursor / Jupyter |
