@@ -38,11 +38,20 @@ python scenarios/<script>.py
 | `04_research_team.py` | Two-agent handoff: data retrieval followed by executive summary synthesis | `search_internet`, `read_local_file` |
 | `05_document_summarizer.py` | Single agent summarizing a PDF passed as a CLI argument, e.g. `python scenarios/05_document_summarizer.py path/to/doc.pdf` | `read_pdf_file` |
 | `06_quant_analyst.py` | Single agent solving exact math/stats problems by writing and running Python instead of guessing | `run_python_code` |
+| `07_team_notifier.py` | Single agent composing a status update and posting it to Slack, e.g. `python scenarios/07_team_notifier.py "release shipped"` | `send_slack_message` |
 
 No sample PDF is included in the repo (`*.pdf` is gitignored, to avoid
 committing third-party copyrighted documents and repo bloat). To try
 `05_document_summarizer.py`, supply any PDF of your own, e.g. a paper
 downloaded from [arXiv](https://arxiv.org).
+
+`07_team_notifier.py` sends to a real Slack channel. Create an
+[incoming webhook](https://api.slack.com/messaging/webhooks) and export it before
+running (with it unset, the tool returns setup instructions instead of sending):
+
+```bash
+export SLACK_WEBHOOK_URL='https://hooks.slack.com/services/...'
+```
 
 ## Managing dependencies
 

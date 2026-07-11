@@ -34,21 +34,25 @@ Script → library. → @sec-architecture
 - Dynamic path management (`sys.path`)
 - Scenario library (a suite of specialized roles)
 
-## Current focus
-
-### 🟣 Module 5 — Advanced Tooling
+### ✅ Module 5 — Advanced Tooling
 Beyond plain text. → @sec-advanced-tooling
 
 - [x] **PDF/document parsing** — `read_pdf_file` in `tools.py`, exercised by
   `scenarios/05_document_summarizer.py` (and the source of @sec-context-truncation)
 - [x] **Dynamic execution** — `run_python_code` in `tools.py`, exercised by
   `scenarios/06_quant_analyst.py` (and the source of @sec-tool-vs-agent)
-- [ ] **External API integration** — connecting to real services (Calendar, Slack)
+- [x] **External API integration** — `send_slack_message` in `tools.py`
+  (Slack incoming webhook), exercised by `scenarios/07_team_notifier.py`.
+  Reads its credential from `SLACK_WEBHOOK_URL`; a real send requires the user's
+  own webhook. → @sec-advanced-tooling
 
-## Next
+With all three milestones met, **Module 5 is complete.**
+
+## Current focus
 
 ### 🔴 Module 6 — Deterministic Control
-From probabilistic guessing to controlled workflows.
+From probabilistic guessing to controlled workflows. Motivated directly by the
+multi-step unreliability documented in @sec-tool-vs-agent.
 
 - [ ] Transition from CrewAI to LangGraph
 - [ ] Cyclic graphs (the self-correction / review loop)
@@ -71,4 +75,5 @@ From probabilistic guessing to controlled workflows.
 | Framework | CrewAI |
 | Model | Llama 3.1 (8B) + custom `llama3.1-ctx16k` (see `Modelfile.llama3.1-ctx16k`) |
 | Document parsing | `pypdf` |
+| External APIs | Slack incoming webhook (via `requests`) |
 | IDE | Cursor / Jupyter |

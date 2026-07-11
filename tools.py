@@ -1,6 +1,8 @@
+import os
 import subprocess
 import sys
 
+import requests
 from crewai.tools import tool
 from duckduckgo_search import DDGS
 from pypdf import PdfReader
@@ -67,6 +69,32 @@ def run_python_code(code: str):
     except subprocess.TimeoutExpired:
         return "Error: Code execution timed out (15s limit)."
     except Exception as e:
+        return f"Error: {e}"
+
+@tool("send_slack_message")
+def send_slack_message(message: str):
+    """Send a message to a Slack channel via an incoming webhook.
+    Use this to post a notification, status update, or summary to the team."""
+    print(f"--- [ACTION] Sending Slack Message ---\n{message}\n------------------------------------")
+    # Read the webhook from the environment — never hard-code a credential.
+    webhook_url = os.environ.get("SLACK_WEBHOOK_URL")
+    if not webhook_url:
+        return (
+            "Error: SLACK_WEBHOOK_URL is not set. Create an incoming webhook at "
+            "https://api.slack.com/messaging/webhooks and export it, e.g. "
+            "export SLACK_WEBHOOK_URL='https://hooks.slack.com/services/...'."
+        )
+    try:
+        response = requests.post(
+            webhook_url,
+            json={"text": message},
+            timeout=10,
+        )
+        # Slack returns HTTP 200 with the literal body "ok" on success.
+        if response.status_code == 200 and response.text == "ok":
+            return "Message sent to Slack successfully."
+        return f"Error: Slack returned {response.status_code}: {response.text}"
+    except requests.exceptions.RequestException as e:
         return f"Error: {e}"
 
 @tool("write_to_file")

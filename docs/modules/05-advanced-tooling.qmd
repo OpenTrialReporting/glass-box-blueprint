@@ -150,3 +150,83 @@ run_python_code("while True: pass")       -> Error: Code execution timed out (15
 The tool is exercised by `scenarios/06_quant_analyst.py`. But wiring a *correct*
 tool into an agent doesn't make the *agent* correct — and the runs that followed
 are one of the most revealing results in the project. That's @sec-tool-vs-agent.
+
+## External API integration: `send_slack_message`
+
+The final Module 5 milestone takes the agent off the local machine and onto a
+real external service. Slack's [incoming webhooks](https://api.slack.com/messaging/webhooks)
+are the lightest possible integration — a single POST, no OAuth dance — which
+makes them a clean first step.
+
+```python
+import os
+import requests
+
+@tool("send_slack_message")
+def send_slack_message(message: str):
+    """Send a message to a Slack channel via an incoming webhook.
+    Use this to post a notification, status update, or summary to the team."""
+    print(f"--- [ACTION] Sending Slack Message ---\n{message}\n---")
+    webhook_url = os.environ.get("SLACK_WEBHOOK_URL")
+    if not webhook_url:
+        return ("Error: SLACK_WEBHOOK_URL is not set. Create an incoming webhook "
+                "at https://api.slack.com/messaging/webhooks and export it.")
+    try:
+        response = requests.post(webhook_url, json={"text": message}, timeout=10)
+        if response.status_code == 200 and response.text == "ok":
+            return "Message sent to Slack successfully."
+        return f"Error: Slack returned {response.status_code}: {response.text}"
+    except requests.exceptions.RequestException as e:
+        return f"Error: {e}"
+```
+
+### Design choices worth noting
+
+- **Credentials come from the environment, never the code.** The webhook URL is
+  read from `SLACK_WEBHOOK_URL`. A secret in source is a secret in your git
+  history — this project already learned to keep those out (`company_secrets.txt`
+  is gitignored), and the same rule applies to API credentials.
+- **Missing credential is a first-class, actionable result.** If the env var
+  isn't set, the tool returns setup instructions rather than crashing — the agent
+  (and you) get told exactly what to do.
+- **A timeout on every network call.** External services hang; a 10-second
+  timeout keeps one slow endpoint from stalling the whole crew.
+
+::: {.callout-warning}
+## This tool takes an outward-facing action
+Unlike reading a file or running local code, `send_slack_message` *publishes* to a
+real channel other people can see. That's a different class of operation — one to
+be deliberate about. In this project the webhook is the developer's own, and a
+send happens only when `SLACK_WEBHOOK_URL` is explicitly set.
+:::
+
+### Verification
+
+The four paths were checked offline — no real message was sent during
+development (success and failure were mocked):
+
+```text
+send_slack_message("hi")   # env unset -> Error: SLACK_WEBHOOK_URL is not set. ...
+send_slack_message("hi")   # mocked 200 "ok" -> Message sent to Slack successfully.
+send_slack_message("hi")   # mocked 404 -> Error: Slack returned 404: no_service
+send_slack_message("hi")   # mocked timeout -> Error: timed out
+```
+
+The tool is exercised by `scenarios/07_team_notifier.py`, which composes a short
+status update and sends it. Running it end-to-end with the webhook unset confirms
+the full agent → tool path works and the credential guard fires without
+contacting anything external:
+
+```bash
+python scenarios/07_team_notifier.py "Dynamic code-execution tool shipped"
+```
+
+To send for real, create a Slack incoming webhook and export it first:
+
+```bash
+export SLACK_WEBHOOK_URL='https://hooks.slack.com/services/...'
+```
+
+With this milestone, **Module 5 is complete** — the toolbox now spans web
+search, local file I/O, PDF parsing, code execution, and an external API. The
+@sec-roadmap turns next to deterministic control.

@@ -365,6 +365,7 @@ regex==2026.1.15
     # via crewai
 requests==2.34.2
     # via
+    #   -r requirements.in
     #   instructor
     #   kubernetes
     #   opentelemetry-exporter-otlp-proto-http

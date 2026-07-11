@@ -84,6 +84,13 @@ eliminate them — which is the core argument for deterministic control. → @se
 code loops and crashes; run it in a subprocess with a hard timeout, and return
 `stderr` on failure so the agent can read the traceback and retry. → @sec-advanced-tooling
 
+**API credentials come from the environment, and a missing one is an actionable
+result.** Read secrets like `SLACK_WEBHOOK_URL` from the environment, never from
+source (a secret in code is a secret in git history). When the credential is
+absent, return setup instructions rather than crashing. Put a timeout on every
+network call, and treat outward-facing tools (that publish or send) as a distinct
+class of operation to be deliberate about. → @sec-advanced-tooling
+
 **The Magic String has a blind spot.** The `"ollama/<model>"` string routes
 through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which does
 *not* honor per-request generation options like `num_ctx` — not via `LLM()`
