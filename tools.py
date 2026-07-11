@@ -1,5 +1,6 @@
 from crewai.tools import tool
 from duckduckgo_search import DDGS
+from pypdf import PdfReader
 
 @tool("search_internet")
 def search_internet(query: str):
@@ -20,6 +21,20 @@ def read_local_file(filename: str):
     try:
         with open(filename, 'r') as file:
             return file.read()
+    except Exception as e:
+        return f"Error: {e}"
+
+@tool("read_pdf_file")
+def read_pdf_file(filename: str):
+    """Read and extract all text from a local PDF file."""
+    print(f"--- [ACTION] Reading PDF File: {filename} ---")
+    try:
+        reader = PdfReader(filename)
+        pages = [page.extract_text() or "" for page in reader.pages]
+        text = "\n\n".join(pages).strip()
+        if not text:
+            return f"No extractable text found in {filename}."
+        return text
     except Exception as e:
         return f"Error: {e}"
 

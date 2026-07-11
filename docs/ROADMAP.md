@@ -53,7 +53,7 @@ To build and optimize autonomous agents using open-source models, maintaining a 
 
 ### 🟣 Module 5: Advanced Tooling (The "Super-Powers")
 *Goal: Moving beyond simple text files to complex data types.*
-- [ ] **Milestone:** PDF/Document Parsing (Building a tool to read long-form docs).
+- [x] **Milestone:** PDF/Document Parsing (Building a tool to read long-form docs).
 - [ ] **Milestone:** Dynamic Execution (Building a tool that can run Python code to solve math/data problems).
 - [ ] **Milestone:** External API Integration (Connecting to real-world services like Google Calendar or Slack).
 

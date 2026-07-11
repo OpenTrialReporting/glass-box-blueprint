@@ -327,6 +327,8 @@ pyjwt[crypto]==2.13.0
     #   crewai-cli
     #   crewai-core
     #   mcp
+pypdf==6.14.2
+    # via -r requirements.in
 pypdfium2==5.11.0
     # via pdfplumber
 pypika==0.51.1
