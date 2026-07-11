@@ -1,0 +1,36 @@
+name: Check requirements lock file
+
+on:
+  push:
+    paths:
+      - "requirements.in"
+      - "requirements.txt"
+      - ".github/workflows/check-requirements.yml"
+  pull_request:
+    paths:
+      - "requirements.in"
+      - "requirements.txt"
+      - ".github/workflows/check-requirements.yml"
+
+jobs:
+  lock-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-tools
+        run: python -m pip install --upgrade pip pip-tools
+
+      - name: Recompile requirements.txt in place
+        run: pip-compile requirements.in -o requirements.txt
+
+      - name: Fail if requirements.txt is out of date
+        run: |
+          if ! git diff --exit-code -- requirements.txt; then
+            echo "::error::requirements.txt is out of date with requirements.in. Run 'make lock' and commit the result."
+            exit 1
+          fi
