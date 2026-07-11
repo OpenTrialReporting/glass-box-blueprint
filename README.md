@@ -3,10 +3,12 @@
 ## Setup
 
 ```bash
-python -m venv venv
+make install
 source venv/bin/activate
-pip install -r requirements.txt
 ```
+
+`make install` creates `venv/` (if it doesn't already exist) and installs the
+pinned dependencies from `requirements.txt`.
 
 ## Managing dependencies
 
@@ -23,14 +25,13 @@ To add, remove, or change a direct dependency:
 2. Regenerate the lock file:
 
    ```bash
-   pip install pip-tools  # one-time, if not already installed
-   pip-compile requirements.in -o requirements.txt
+   make lock
    ```
 
 3. Install the updated lock file and commit both files:
 
    ```bash
-   pip install -r requirements.txt
+   make install
    git add requirements.in requirements.txt
    git commit -m "Update dependencies"
    ```
@@ -38,5 +39,13 @@ To add, remove, or change a direct dependency:
 To upgrade all pinned versions to their latest compatible releases:
 
 ```bash
-pip-compile --upgrade requirements.in -o requirements.txt
+make upgrade
 ```
+
+### Makefile targets
+
+| Target | Description |
+| --- | --- |
+| `make install` | Create `venv/` if needed, install pinned deps from `requirements.txt` |
+| `make lock` | Regenerate `requirements.txt` from `requirements.in` |
+| `make upgrade` | Regenerate `requirements.txt` with the latest compatible versions |
