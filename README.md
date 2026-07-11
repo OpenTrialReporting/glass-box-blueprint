@@ -49,3 +49,20 @@ make upgrade
 | `make install` | Create `venv/` if needed, install pinned deps from `requirements.txt` |
 | `make lock` | Regenerate `requirements.txt` from `requirements.in` |
 | `make upgrade` | Regenerate `requirements.txt` with the latest compatible versions |
+
+## Ollama models
+
+Scenarios call a local Ollama server (`llm="ollama/<model>"`). Some scenarios
+(e.g. `scenarios/05_document_summarizer.py`) need a larger context window
+than Ollama's ~2048-token default, since a single PDF can extract to 10k+
+tokens of text.
+
+Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which CrewAI
+uses, does not honor per-request `num_ctx` overrides — the only reliable fix
+is to bake `num_ctx` into a custom model via a Modelfile:
+
+```bash
+ollama create llama3.1-ctx16k -f Modelfile.llama3.1-ctx16k
+```
+
+Run this once before using scenarios that reference `ollama/llama3.1-ctx16k`.
