@@ -227,6 +227,10 @@ To send for real, create a Slack incoming webhook and export it first:
 export SLACK_WEBHOOK_URL='https://hooks.slack.com/services/...'
 ```
 
+This tool has been **live-verified** with a real post to a Slack channel — the
+project's first end-to-end external-service success, written up in
+@sec-external-api.
+
 With this milestone, **Module 5 is complete** — the toolbox now spans web
 search, local file I/O, PDF parsing, code execution, and an external API. The
 @sec-roadmap turns next to deterministic control.

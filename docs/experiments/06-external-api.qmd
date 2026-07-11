@@ -1,0 +1,87 @@
+# Reaching the Outside World {#sec-external-api}
+
+> **The question:** Every tool so far has stayed on the local machine. What
+> changes when an agent takes a real, outward-facing action?
+
+This is the project's first integration with a live external service — and,
+notably, its first Field Note about a *clean success* rather than an instructive
+failure. That contrast is itself the lesson.
+
+## The setup
+
+`scenarios/07_team_notifier.py` gives one agent the `send_slack_message` tool
+(see @sec-advanced-tooling) and a single job: compose a short status update and
+post it to a real Slack channel via an [incoming webhook](https://api.slack.com/messaging/webhooks).
+
+The webhook was created against a real workspace and verified independently first
+with a raw `curl`, which returned Slack's success sentinel:
+
+```bash
+curl -X POST -H 'Content-type: application/json' \
+  --data '{"text":"webhook test ✅"}' "$SLACK_WEBHOOK_URL"
+# -> ok
+```
+
+## What actually happened
+
+The agent ran end-to-end on the first try:
+
+```text
+--- [ACTION] Sending Slack Message ---
+Module 5 complete: PDF parsing, dynamic code execution, and Slack integration tools shipped
+------------------------------------
+Tool send_slack_message executed with result: Message sent to Slack successfully.
+
+Final Answer:
+"Module 5 complete: PDF parsing, dynamic code execution, and Slack integration tools shipped"
+```
+
+The message appeared in the channel. One agent, one tool, one call, one
+outward-facing action — no drama.
+
+## Why this one "just worked"
+
+It's worth asking why this succeeded cleanly when @sec-tool-vs-agent — the
+immediately preceding milestone — was so flaky. Same model, same framework. The
+difference is **task shape**:
+
+| | Quant analyst (@sec-tool-vs-agent) | Team notifier (here) |
+| :--- | :--- | :--- |
+| Tool calls | Two, in sequence | One |
+| Reasoning after the tool | Transcribe + report multiple numbers | Report a status |
+| Failure surface | Formula, transcription, simulation | Minimal |
+
+The notifier was **deliberately designed as a single-step, single-tool task** —
+precisely because the previous experiment showed that small local models are
+unreliable at multi-step tool orchestration. Constraining the task to one call
+removed almost all of the surface where the model had been going wrong.
+
+::: {.callout-tip}
+## The mechanic
+Reliability is a property of *task shape*, not just the tool or the model. When
+correctness hinges on a single deterministic tool call, a small local model
+handles it fine. Reserve the complexity budget: the fewer sequential,
+model-mediated steps between the request and the action, the fewer places for a
+probabilistic model to fail.
+:::
+
+## Design notes that mattered
+
+- **Credential from the environment.** The webhook lives in `SLACK_WEBHOOK_URL`,
+  never in source — a secret in code is a secret in git history. → @sec-knowledge-base
+- **The guard is testable without a live send.** Running the scenario with the
+  variable *unset* exercises the full agent → tool path and returns setup
+  instructions, so the wiring can be verified before anything is posted.
+- **This is an outward-facing action.** Unlike reading a file or running local
+  code, this *publishes* to a channel other people see — a class of operation to
+  be deliberate about, and one this project only fires against the developer's own
+  webhook, on an explicit go-ahead.
+
+## Why it matters for practitioners
+
+Two things carry forward. First, an agent that can *act on the outside world* —
+not just read and reason — is a genuine capability step, and the plumbing
+(webhook + env var + a bounded HTTP call) is refreshingly simple. Second, and
+more subtly: when you *need* reliability from a small local model, engineer the
+task down to the fewest model-mediated steps you can. The notifier is boring on
+purpose, and boring is what made it dependable.

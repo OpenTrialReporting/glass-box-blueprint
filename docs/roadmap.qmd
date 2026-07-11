@@ -42,9 +42,8 @@ Beyond plain text. → @sec-advanced-tooling
 - [x] **Dynamic execution** — `run_python_code` in `tools.py`, exercised by
   `scenarios/06_quant_analyst.py` (and the source of @sec-tool-vs-agent)
 - [x] **External API integration** — `send_slack_message` in `tools.py`
-  (Slack incoming webhook), exercised by `scenarios/07_team_notifier.py`.
-  Reads its credential from `SLACK_WEBHOOK_URL`; a real send requires the user's
-  own webhook. → @sec-advanced-tooling
+  (Slack incoming webhook), exercised by `scenarios/07_team_notifier.py` and
+  **live-verified** with a real post to a Slack channel. → @sec-external-api
 
 With all three milestones met, **Module 5 is complete.**
 
