@@ -24,6 +24,10 @@ This document serves as a conceptual reference for the principles and mechanics 
 - **Principle:** An agent is only as good as the data it can access.
 - **Insight:** Combining a web-search tool with a local file-reader creates a "Truth Gap Analysis" capability. This allows the agent to contrast public marketing (Web) with internal reality (Local File).
 
+### Document Parsing
+- **Principle:** Tools should handle the messy realities of real-world file formats, not just clean text.
+- **Insight:** `read_pdf_file` (via `pypdf`) extracts text page-by-page and returns an explicit "no extractable text found" message for image-only/scanned PDFs, rather than silently returning an empty string. Callers (and the LLM) need a clear signal when a tool found nothing, versus when it succeeded with empty content.
+
 ---
 
 ## 🤖 Behavioral Engineering (The "Brain")
@@ -54,3 +58,15 @@ This document serves as a conceptual reference for the principles and mechanics 
 ### Saliency and Truth Conflict
 - **Principle:** When an agent is presented with two conflicting pieces of information—one from a broad web search and one from a small local file—it may experience a "Truth Conflict."
 - **Insight:** The model often defaults to the more "salient" (widely known/documented) information. To overcome this, the prompt must explicitly define the local data as the "Primary Source of Truth" (Grounding).
+
+---
+
+## 🧮 Infrastructure Limits & Failure Modes
+
+### Silent Context-Window Truncation
+- **Principle:** A model that silently truncates its input doesn't fail with an error — it produces a normal, confidently-worded answer based on whatever fit in the context window. This is more dangerous than an explicit failure, because the output *looks* trustworthy.
+- **Insight:** Ollama's default context window (~2048 tokens) is easily exceeded by tool outputs like PDF text extraction, long web search results, or large local files. Watch for summaries that read fluently but seem to focus only on a narrow slice of the source (e.g., only the end of a document) — that's a signature of truncation, not a content problem.
+
+### The "Magic String" Has a Blind Spot
+- **Principle:** The `"ollama/<model>"` magic string (see above) is convenient, but it routes through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which does not honor per-request generation options like `num_ctx` — passing it via any of CrewAI's `LLM()` kwargs, `additional_params`, or `extra_body` has no effect, even if the Ollama server itself is started with a larger default context.
+- **Insight:** To reliably control Ollama-specific parameters (like context length) from a CrewAI agent, bake them into a custom model definition via a Modelfile (`PARAMETER num_ctx 16384`) and reference that model by name, rather than trying to pass them at call time.

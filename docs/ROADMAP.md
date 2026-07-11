@@ -32,28 +32,13 @@ To build and optimize autonomous agents using open-source models, maintaining a 
 - [x] **Milestone:** Dynamic Path Management (Implementing `sys.path` for subfolder execution).
 - [x] **Milestone:** Scenario Library (Developing a suite of specialized agent roles).
 
-### 🟥 Module 5: Advanced Control (The Future)
-*Goal: Move from probabilistic "guessing" to deterministic control.*
-- [ ] **Milestone:** Transition from CrewAI to LangGraph.
-- [ ] **Milestone:** Implementation of Cyclic Graphs (The Self-Correction Loop).
-- [ ] **Milestone:** Human-in-the-Loop (Adding manual approval breakpoints).
-
-# 🗺️ Local AI Agent Journey: The Glass Box Blueprint
-
-... (Keep Modules 1-4 as they are, all marked [x]) ...
-
-### 🟦 Module 1: Infrastructure [x]
-### 🟩 Module 2: Agentic Tooling [x]
-### 🟨 Module 3: Behavioral Engineering [x]
-### 🟧 Module 4: System Architecture [x]
-
 ---
 
 ## 🚀 The Advanced Path (Current Focus)
 
 ### 🟣 Module 5: Advanced Tooling (The "Super-Powers")
 *Goal: Moving beyond simple text files to complex data types.*
-- [x] **Milestone:** PDF/Document Parsing (Building a tool to read long-form docs).
+- [x] **Milestone:** PDF/Document Parsing (`read_pdf_file` tool in `tools.py`, exercised by `scenarios/05_document_summarizer.py`).
 - [ ] **Milestone:** Dynamic Execution (Building a tool that can run Python code to solve math/data problems).
 - [ ] **Milestone:** External API Integration (Connecting to real-world services like Google Calendar or Slack).
 
@@ -70,5 +55,6 @@ To build and optimize autonomous agents using open-source models, maintaining a 
 - **OS:** macOS
 - **Inference Engine:** Ollama
 - **Framework:** CrewAI
-- **Model:** Llama 3.1 (8B)
+- **Model:** Llama 3.1 (8B), plus a custom `llama3.1-ctx16k` variant (see `Modelfile.llama3.1-ctx16k`) for tasks needing a larger context window
+- **Document Parsing:** `pypdf`
 - **IDE:** Cursor / Jupyter

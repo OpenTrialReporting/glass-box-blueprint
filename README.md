@@ -1,5 +1,12 @@
 # agentexample
 
+A local, CrewAI-based agent playground: single- and multi-agent scenarios
+run against a local Ollama model (Llama 3.1), backed by a shared toolbox
+(`tools.py`) of web search, local file read/write, and PDF parsing tools.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the project's learning-module
+roadmap and [docs/JOURNAL.md](docs/JOURNAL.md) / [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
+for troubleshooting history and design principles discovered along the way.
+
 ## Setup
 
 ```bash
@@ -9,6 +16,26 @@ source venv/bin/activate
 
 `make install` creates `venv/` (if it doesn't already exist) and installs the
 pinned dependencies from `requirements.txt`.
+
+You'll also need a local [Ollama](https://ollama.ai) server running with the
+`llama3.1` model pulled (`ollama pull llama3.1`). See "Ollama models" below
+for an additional one-time setup step needed for the document summarizer.
+
+## Scenarios
+
+Each script in `scenarios/` is a standalone CrewAI crew. Run any of them with:
+
+```bash
+python scenarios/<script>.py
+```
+
+| Script | Description | Tools used |
+| --- | --- | --- |
+| `01_market_analyst.py` | Single agent summarizing recent AI agent breakthroughs | `search_internet` |
+| `02_tech_skeptic.py` | Single agent critically evaluating the same breakthroughs for hype vs. substance | `search_internet` |
+| `03_corporate_spy.py` | Single agent auditing public vs. internal narratives, archiving findings to a file | `search_internet`, `read_local_file`, `write_to_file` |
+| `04_research_team.py` | Two-agent handoff: data retrieval followed by executive summary synthesis | `search_internet`, `read_local_file` |
+| `05_document_summarizer.py` | Single agent summarizing a PDF passed as a CLI argument, e.g. `python scenarios/05_document_summarizer.py path/to/doc.pdf` | `read_pdf_file` |
 
 ## Managing dependencies
 

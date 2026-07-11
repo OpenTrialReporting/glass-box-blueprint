@@ -15,6 +15,8 @@ This journal records the real-world friction, technical hurdles, and behavioral 
 | **Architecture** | Modularization | `ModuleNotFoundError: tools` | Subfolder scripts couldn't see the root `tools.py`. | Implemented `sys.path.append` logic in scenario files. |
 | **Architecture** | State Sync | `ValidationError: role missing` | Editor content wasn't saved to disk before execution. | Confirmed `Cmd + S` requirement before terminal run. |
 | **Behavioral** | Multi-Agent | **Tool Simulation/Safety** | Agent "roleplayed" tool calls as JSON instead of executing them and refused "secrets." | Re-framed personas as "Compliance Auditor" and "Administrator" using neutral, boring language. |
+| **Tooling** | PDF Parsing | Hallucinated summaries | Agent given a long PDF via `read_pdf_file` produced a plausible-sounding but wrong summary (described "images and diagrams" instead of the paper's actual content). | Traced to context-window truncation — see "Experiment 4" below. |
+| **Infrastructure** | Ollama Context Window | `num_ctx` overrides silently ignored | CrewAI's `ollama/<model>` LLM strings route through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which does not honor per-request `num_ctx` in any form (top-level kwarg, `additional_params`, `extra_body`, `options` — none worked), even after restarting the Ollama server with a larger default context. | Bake `num_ctx` into a custom model via a Modelfile (`ollama create llama3.1-ctx16k -f Modelfile.llama3.1-ctx16k`) and reference that model name instead. |
 
 ---
 
@@ -51,6 +53,19 @@ Initially, the system was built as a single `agent.py` file. This proved ineffic
 **Scenario:** A two-agent team (Administrator $\rightarrow$ Writer) tasked with cross-referencing a fake "Project X-12" local file against the web.
 **Observation:** The agent successfully executed the hand-off, but encountered a **Truth Conflict**. It found a real-world historical "Project X-12" (USAF 1950s) on the web and prioritized this "Strong Truth" over the "Weak Truth" in the local text file.
 **The Mechanic:** This demonstrates **Saliency Bias**. LLMs often favor high-confidence training data or broad web results over small, local context unless explicitly told to prioritize the local data as the "Absolute Truth."
+
+### Experiment 4: Silent Context-Window Truncation (The Document Summarizer)
+**Scenario:** A `Document Summarizer` agent was given the new `read_pdf_file` tool and asked to summarize "Attention Is All You Need" (~39,600 characters / ~10,200 tokens of extracted text).
+**Observation:** The agent's first attempts produced a confident, well-formatted, but factually wrong summary — describing "a series of images and diagrams" rather than the paper's actual content (the Transformer architecture, self-attention, BLEU results). The hallucinated text closely matched only the *tail* of the extracted PDF text (Figure 3-5 captions), suggesting the model never saw the beginning of the document at all.
+**Root Cause:** Ollama defaults to a ~2048-token context window. The tool's ~10,200-token output was silently truncated before reaching the model — "silently" in the sense that no error was raised; the LLM simply received a partial prompt and confabulated a plausible-sounding completion from the fragment it had.
+**The Trap:** Passing a larger `num_ctx` through CrewAI's `LLM(...)` constructor (as a top-level kwarg, or nested in `additional_params`/`extra_body`/`options`) had **no effect**, because CrewAI's `ollama/<model>` model strings route through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which ignores per-request `num_ctx` regardless of how it's passed. This held true even after restarting the Ollama server itself with a larger default context (`-c 16384`).
+**The Fix:** Bake the desired context length into a custom Ollama model via a Modelfile:
+```
+FROM llama3.1
+PARAMETER num_ctx 16384
+```
+then `ollama create llama3.1-ctx16k -f Modelfile.llama3.1-ctx16k` and reference `ollama/llama3.1-ctx16k` as the model name. Verified via direct API calls that this raises `/v1`'s effective prompt token limit from ~2050 to the full document length, and re-running the scenario produced an accurate summary.
+**The Mechanic:** A model silently hitting a context ceiling doesn't fail loudly — it produces a normal-looking, confidently-worded answer based on whatever fits in the window. This is a sharper failure mode than a dropped tool call or refusal: the output *looks* trustworthy. Any tool whose output length isn't bounded (web search results, file reads, PDF extraction) carries this risk with every scenario in this repo that still uses a bare `"ollama/llama3.1"` string.
 
 ***
 
