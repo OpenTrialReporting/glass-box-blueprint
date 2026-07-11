@@ -22,6 +22,7 @@ book:
         - experiments/02-local-rag.qmd
         - experiments/03-truth-conflict.qmd
         - experiments/04-context-truncation.qmd
+        - experiments/05-tool-vs-agent.qmd
     - knowledge-base.qmd
     - roadmap.qmd
 

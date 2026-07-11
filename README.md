@@ -37,6 +37,7 @@ python scenarios/<script>.py
 | `03_corporate_spy.py` | Single agent auditing public vs. internal narratives, archiving findings to a file | `search_internet`, `read_local_file`, `write_to_file` |
 | `04_research_team.py` | Two-agent handoff: data retrieval followed by executive summary synthesis | `search_internet`, `read_local_file` |
 | `05_document_summarizer.py` | Single agent summarizing a PDF passed as a CLI argument, e.g. `python scenarios/05_document_summarizer.py path/to/doc.pdf` | `read_pdf_file` |
+| `06_quant_analyst.py` | Single agent solving exact math/stats problems by writing and running Python instead of guessing | `run_python_code` |
 
 No sample PDF is included in the repo (`*.pdf` is gitignored, to avoid
 committing third-party copyrighted documents and repo bloat). To try

@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 from crewai.tools import tool
 from duckduckgo_search import DDGS
 from pypdf import PdfReader
@@ -35,6 +38,34 @@ def read_pdf_file(filename: str):
         if not text:
             return f"No extractable text found in {filename}."
         return text
+    except Exception as e:
+        return f"Error: {e}"
+
+@tool("run_python_code")
+def run_python_code(code: str):
+    """Execute a snippet of Python code and return its printed output.
+    Use this for math, statistics, or any computation that is more reliable to
+    compute than to reason about. The code MUST print() its final result."""
+    print(f"--- [ACTION] Running Python Code ---\n{code}\n------------------------------------")
+    try:
+        # Run in a subprocess for isolation and a hard timeout: LLM-generated
+        # code can loop forever or crash, and we don't want that to hang or
+        # take down the agent process.
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode != 0:
+            # Surface the traceback so the agent can read the error and retry.
+            return f"Error (exit {result.returncode}): {result.stderr.strip()}"
+        output = result.stdout.strip()
+        if not output:
+            return "Code ran successfully but produced no output. Remember to print() your result."
+        return output
+    except subprocess.TimeoutExpired:
+        return "Error: Code execution timed out (15s limit)."
     except Exception as e:
         return f"Error: {e}"
 

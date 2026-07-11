@@ -41,7 +41,8 @@ Beyond plain text. → @sec-advanced-tooling
 
 - [x] **PDF/document parsing** — `read_pdf_file` in `tools.py`, exercised by
   `scenarios/05_document_summarizer.py` (and the source of @sec-context-truncation)
-- [ ] **Dynamic execution** — a tool that runs Python code to solve math/data problems
+- [x] **Dynamic execution** — `run_python_code` in `tools.py`, exercised by
+  `scenarios/06_quant_analyst.py` (and the source of @sec-tool-vs-agent)
 - [ ] **External API integration** — connecting to real services (Calendar, Slack)
 
 ## Next

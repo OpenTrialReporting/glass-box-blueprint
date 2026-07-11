@@ -82,3 +82,71 @@ python scenarios/05_document_summarizer.py path/to/document.pdf
 Running this against a real research paper is where the project hit its most
 subtle failure to date — a *confidently wrong* summary — and the investigation
 that followed is the subject of @sec-context-truncation.
+
+## Dynamic execution: `run_python_code`
+
+LLMs are unreliable at exact arithmetic and multi-step numeric reasoning — they
+predict plausible-looking numbers rather than computing them. The second Module 5
+milestone gives the agent an escape hatch: a tool that *runs* Python instead of
+guessing.
+
+```python
+import subprocess
+import sys
+
+@tool("run_python_code")
+def run_python_code(code: str):
+    """Execute a snippet of Python code and return its printed output.
+    Use this for math, statistics, or any computation that is more reliable to
+    compute than to reason about. The code MUST print() its final result."""
+    print(f"--- [ACTION] Running Python Code ---\n{code}\n---")
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True, text=True, timeout=15,
+        )
+        if result.returncode != 0:
+            return f"Error (exit {result.returncode}): {result.stderr.strip()}"
+        output = result.stdout.strip()
+        if not output:
+            return "Code ran successfully but produced no output. Remember to print() your result."
+        return output
+    except subprocess.TimeoutExpired:
+        return "Error: Code execution timed out (15s limit)."
+    except Exception as e:
+        return f"Error: {e}"
+```
+
+### Design choices worth noting
+
+- **Subprocess isolation + a hard timeout.** LLM-generated code can loop forever
+  or crash. Running it in a subprocess with a 15-second `timeout` keeps a runaway
+  loop from hanging or killing the agent process.
+- **Surface the traceback.** On a non-zero exit the tool returns `stderr`, so the
+  agent can *read* its own error and retry — a tool that just says "failed"
+  can't be recovered from.
+- **Signal "no output" explicitly.** Same principle as `read_pdf_file`: if the
+  code ran but printed nothing, say so (and remind the model to `print()`),
+  rather than returning an empty string that reads as success.
+
+::: {.callout-warning}
+## A note on running arbitrary code
+This tool executes whatever Python the model writes. That's the entire point of
+the milestone — and it's only appropriate here because everything runs locally
+on the developer's own machine in a learning sandbox. In any shared or
+production setting, code execution needs real sandboxing (containers, resource
+limits, a restricted interpreter), not just a timeout.
+:::
+
+Verified across all four paths in isolation:
+
+```text
+run_python_code("print(47891 * 28476)")   -> 1363744116
+run_python_code("print(1/0)")             -> Error (exit 1): ...ZeroDivisionError...
+run_python_code("x = 2 + 2")              -> Code ran successfully but produced no output...
+run_python_code("while True: pass")       -> Error: Code execution timed out (15s limit).
+```
+
+The tool is exercised by `scenarios/06_quant_analyst.py`. But wiring a *correct*
+tool into an agent doesn't make the *agent* correct — and the runs that followed
+are one of the most revealing results in the project. That's @sec-tool-vs-agent.

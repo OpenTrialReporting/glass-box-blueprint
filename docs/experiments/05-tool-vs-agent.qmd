@@ -1,0 +1,130 @@
+# The Tool Works; The Agent Is the Variable {#sec-tool-vs-agent}
+
+> **The question:** If you give an agent a *provably correct* calculator, does it
+> now give correct answers?
+
+Spoiler: not reliably. This experiment is the counterpart to
+@sec-context-truncation. There, a correct tool was starved of input. Here the
+tool gets perfect input and returns perfect output — and the *agent* still finds
+ways to be wrong. It took three runs of the same scenario to see the full range.
+
+## The setup
+
+`scenarios/06_quant_analyst.py` gives one agent the `run_python_code` tool
+(verified correct in isolation — see @sec-advanced-tooling) and a deliberately
+error-prone, two-part numeric task:
+
+1. `47,891 × 28,476` — a big multiplication.
+2. The mean and population standard deviation of a 10-number list.
+
+The backstory forbids mental arithmetic and demands the tool for every
+calculation. Ground truth: **product 1363744116, mean 70.30, pop-std 63.30.**
+
+## What actually happened — three runs, three lessons
+
+### Run 1 — the correct number, garbled on the way out
+
+The tool computed the product exactly:
+
+```text
+--- [ACTION] Running Python Code ---
+print(47891*28476)
+------------------------------------
+Tool run_python_code executed with result: 1363744116
+```
+
+But the agent's *final answer* reported:
+
+```text
+1. The exact product for the given numbers is: **1,365,744,121**
+```
+
+That is not the number the tool returned. The model took a correct result and
+**mis-transcribed it** while writing prose — the exact-number weakness resurfaced
+*after* the computation was done for it. The standard deviation was also wrong,
+because the model wrote a bad formula:
+
+```python
+# what the model wrote for "population standard deviation":
+np.std(list_) * np.sqrt(len(list_))   # = 63.3 × √10 = 200.18  (nonsense)
+```
+
+The tool faithfully ran the wrong code and returned `200.18`. Garbage in,
+garbage out — the tool can't save you from an incorrect *program*.
+
+### Run 2 — the agent simulates the tool instead of calling it
+
+After tightening the prompt (see below), part 1 computed correctly again — but
+for part 2 the agent emitted the tool call as **JSON text in its final answer**
+rather than executing it:
+
+```text
+Final Answer:
+{"name": "run_python_code", "parameters": {"code":"import statistics\n
+lst=[...]\nprint('Mean:', round(statistics.mean(lst),2)) ...}}
+```
+
+This is *tool simulation* — the model role-plays the action instead of taking it.
+It's the same failure documented early in the project's behavioral work, and a
+known hazard of smaller local models doing multi-step tool use.
+
+### Run 3 — clean
+
+Same prompt, next roll of the dice:
+
+```text
+Tool run_python_code executed with result: 1363744116
+Tool run_python_code executed with result: Mean:  70.3
+Population Standard Deviation:  63.3
+
+Final Answer:
+1. The exact product for part 1 is: **1363744116**
+2. ...the mean is: **70.30** and the population standard deviation is: **63.30**
+```
+
+Correct product (copied verbatim), correct mean, correct std dev via
+`statistics.pstdev`. This is the milestone working as intended.
+
+## The prompt changes that helped
+
+Two additions to the backstory measurably reduced the failures between run 1 and
+run 3:
+
+- **"Use Python's built-in `statistics` module (`statistics.pstdev`)"** — steered
+  it away from hand-rolled, incorrect formulas.
+- **"Copy the exact number the tool returned character-for-character; never
+  re-type, round, or recompute a value the tool already gave you"** — targeted
+  the transcription error directly.
+
+They *reduced* the failure rate. They did not eliminate it — run 2 still
+simulated a call.
+
+## The mechanic
+
+::: {.callout-important}
+## A correct tool does not make a correct agent
+Adding `run_python_code` moves the *computation* off the language model and onto
+a deterministic interpreter — a real win. But three sources of error remain, all
+living in the agent, not the tool:
+
+1. **Code-authoring error** — the model writes a wrong program (bad std-dev formula).
+2. **Transcription error** — the model garbles a correct result when writing prose.
+3. **Tool simulation** — the model emits a tool call as text instead of executing it.
+
+The tool removes arithmetic error. It does nothing for the reasoning *around* the
+tool.
+:::
+
+## Why it matters for practitioners
+
+Two takeaways:
+
+- **Prompting mitigates but doesn't guarantee.** Directive, specific instructions
+  ("use `pstdev`", "copy the number verbatim") measurably cut the error rate.
+  They don't make an 8B local model deterministic.
+- **This is the case for deterministic control.** When correctness depends on a
+  fixed sequence of tool calls, hoping a probabilistic model executes them
+  reliably every time is a losing bet. That unreliability is exactly what
+  motivates the next phase on the @sec-roadmap — moving from CrewAI's
+  free-running agents to explicit, controlled workflows (LangGraph), where the
+  *graph* guarantees the steps happen and in what order.

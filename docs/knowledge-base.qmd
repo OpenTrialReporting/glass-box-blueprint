@@ -73,6 +73,17 @@ the window. Ollama's ~2048-token default is easily exceeded by tool outputs.
 Watch for summaries that read fluently but focus on only a narrow slice of the
 source (e.g., only a document's end). → @sec-context-truncation
 
+**A correct tool does not make a correct agent.** Handing the model a deterministic
+calculator removes *computation* error, but not the reasoning around it: the agent
+can still write a wrong program, mis-transcribe a correct result into its prose, or
+simulate a tool call as JSON text instead of executing it. Directive prompting
+("use `statistics.pstdev`", "copy the number verbatim") reduces these but doesn't
+eliminate them — which is the core argument for deterministic control. → @sec-tool-vs-agent
+
+**Give code-execution tools a timeout and let them return their errors.** LLM-written
+code loops and crashes; run it in a subprocess with a hard timeout, and return
+`stderr` on failure so the agent can read the traceback and retry. → @sec-advanced-tooling
+
 **The Magic String has a blind spot.** The `"ollama/<model>"` string routes
 through Ollama's OpenAI-compatible endpoint (`/v1/chat/completions`), which does
 *not* honor per-request generation options like `num_ctx` — not via `LLM()`
