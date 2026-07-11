@@ -2,7 +2,8 @@
 
 A local, CrewAI-based agent playground: single- and multi-agent scenarios
 run against a local Ollama model (Llama 3.1), backed by a shared toolbox
-(`tools.py`) of web search, local file read/write, and PDF parsing tools.
+(`tools.py`) of web search, local file read/write, PDF parsing, Python code
+execution, and Slack messaging tools.
 The full narrative — learning modules, field-note experiments, troubleshooting
 history, and the design principles discovered along the way — is written up as a
 Quarto book, *The Glass Box Blueprint*, in [`docs/`](docs/). Render it locally

@@ -2,9 +2,11 @@
 
 > **Goal:** Move beyond plain text files to richer, messier data types.
 
-This is the project's current frontier. The first milestone — PDF/document
-parsing — is complete; two more (dynamic code execution and external API
-integration) are on the @sec-roadmap.
+This module completed the project's advanced-tooling push — three milestones that
+took the agent from plain-text-only to handling documents, running code, and
+reaching a live external service: PDF/document parsing, dynamic Python execution,
+and Slack integration. With them done, the @sec-roadmap turns to deterministic
+control (Module 6).
 
 ## PDF parsing: `read_pdf_file`
 

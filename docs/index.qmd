@@ -31,7 +31,9 @@ informative ways.
 - **Model:** Llama 3.1 (8B), plus a custom `llama3.1-ctx16k` variant for
   tasks needing a larger context window (see @sec-context-truncation)
 - **Document Parsing:** `pypdf`
+- **External APIs:** Slack incoming webhook (via `requests`)
 
 The runnable code lives alongside this book in the project repository —
 `tools.py` for the shared toolbox and `scenarios/` for the individual agent
-crews referenced throughout.
+crews referenced throughout. The toolbox currently spans web search, local file
+read/write, PDF parsing, sandboxed Python execution, and Slack messaging.
