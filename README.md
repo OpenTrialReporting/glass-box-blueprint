@@ -37,6 +37,11 @@ python scenarios/<script>.py
 | `04_research_team.py` | Two-agent handoff: data retrieval followed by executive summary synthesis | `search_internet`, `read_local_file` |
 | `05_document_summarizer.py` | Single agent summarizing a PDF passed as a CLI argument, e.g. `python scenarios/05_document_summarizer.py path/to/doc.pdf` | `read_pdf_file` |
 
+No sample PDF is included in the repo (`*.pdf` is gitignored, to avoid
+committing third-party copyrighted documents and repo bloat). To try
+`05_document_summarizer.py`, supply any PDF of your own, e.g. a paper
+downloaded from [arXiv](https://arxiv.org).
+
 ## Managing dependencies
 
 Direct dependencies are listed, unpinned, in `requirements.in`. The pinned,
