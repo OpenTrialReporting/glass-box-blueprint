@@ -4,6 +4,12 @@ import sys
 
 import requests
 from crewai.tools import tool
+# Importing this emits a RuntimeWarning that `duckduckgo_search` has been renamed
+# to `ddgs`. That warning is left in place on purpose — it's informative, not a
+# bug: it tells us the upstream package is being renamed and that a migration to
+# `ddgs` is the eventual path. We keep `duckduckgo_search` for now because the
+# pinned `requirements.txt` resolves to it and the `DDGS` API below is unchanged;
+# the warning is the reminder to revisit that when we next touch dependencies.
 from duckduckgo_search import DDGS
 from pypdf import PdfReader
 
