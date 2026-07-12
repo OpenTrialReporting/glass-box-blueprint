@@ -1,4 +1,4 @@
-# agentexample
+# The Glass Box Blueprint
 
 > 🚧 **Work in progress.** This is a living learning project, actively evolving —
 > code, docs, and conclusions may change as it grows. See the roadmap in the book
