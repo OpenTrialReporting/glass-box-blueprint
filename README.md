@@ -30,7 +30,17 @@ source venv/bin/activate
 pinned dependencies from `requirements.txt`.
 
 **Windows** (no `make`; the POSIX `venv/bin` paths don't apply). Use
-[uv](https://docs.astral.sh/uv/) directly:
+[uv](https://docs.astral.sh/uv/) directly. First install uv itself, if you
+don't already have it (either works):
+
+```powershell
+winget install --id=astral-sh.uv -e
+# or, without winget:
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Then create the environment and install the dependencies. `uv` will fetch a
+Python 3.12 toolchain automatically if you don't have one:
 
 ```powershell
 uv venv --python 3.12 .venv
