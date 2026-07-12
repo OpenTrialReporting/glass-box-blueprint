@@ -6,7 +6,8 @@ book:
   subtitle: "A Practitioner's Journey Building Local AI Agents"
   author: "Lovemore Gakava"
   date: today
-  repo-url: https://github.com/
+  repo-url: https://github.com/OpenTrialReporting/glass-box-blueprint
+  repo-branch: main
   chapters:
     - index.qmd
     - part: "Learning Modules"
