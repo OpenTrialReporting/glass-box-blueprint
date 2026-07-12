@@ -87,11 +87,21 @@ python scenarios/<script>.py
 | --- | --- | --- |
 | `01_market_analyst.py` | Single agent summarizing recent AI agent breakthroughs | `search_internet` |
 | `02_tech_skeptic.py` | Single agent critically evaluating the same breakthroughs for hype vs. substance | `search_internet` |
-| `03_corporate_spy.py` | Single agent auditing public vs. internal narratives, archiving findings to a file | `search_internet`, `read_local_file`, `write_to_file` |
+| `03_corporate_spy.py` | Single agent auditing public vs. internal narratives; the script archives the report to `final_report.txt` | `search_internet`, `read_local_file`, `write_to_file` |
 | `04_research_team.py` | Two-agent handoff: data retrieval followed by executive summary synthesis | `search_internet`, `read_local_file` |
 | `05_document_summarizer.py` | Single agent summarizing a PDF passed as a CLI argument, e.g. `python scenarios/05_document_summarizer.py path/to/doc.pdf` | `read_pdf_file` |
 | `06_quant_analyst.py` | Single agent solving exact math/stats problems by writing and running Python instead of guessing | `run_python_code` |
 | `07_team_notifier.py` | Single agent composing a status update and posting it to Slack, e.g. `python scenarios/07_team_notifier.py "release shipped"` | `send_slack_message` |
+
+`03_corporate_spy.py` and `04_research_team.py` read an "internal truth" file,
+`company_secrets.txt`, which is gitignored (it stands in for confidential data).
+A committed `company_secrets.example.txt` holds fictional sample contents, and
+both scenarios copy it to `company_secrets.txt` on first run, so they work from a
+fresh clone — edit `company_secrets.txt` if you want to experiment with different
+"internal" data. `03_corporate_spy.py` writes its report to `final_report.txt`
+(also gitignored, as generated output); the script writes that file itself rather
+than relying on the model to call `write_to_file` — see the deterministic-control
+note in the book.
 
 No sample PDF is included in the repo (`*.pdf` is gitignored, to avoid
 committing third-party copyrighted documents and repo bloat). To try

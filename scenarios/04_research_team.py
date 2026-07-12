@@ -1,11 +1,21 @@
 import sys
 import os
+import shutil
 
 # 1. FIX THE PATH
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(parent_dir)
 
 print("--- DEBUG: LOADING COMPLIANCE TEAM VERSION 3.0 ---")
+
+# Bootstrap the (gitignored) internal-truth file from the committed example on
+# first run, so this scenario works from a fresh clone (its data task reads
+# 'company_secrets.txt').
+_secrets = os.path.join(parent_dir, "company_secrets.txt")
+_example = os.path.join(parent_dir, "company_secrets.example.txt")
+if not os.path.exists(_secrets) and os.path.exists(_example):
+    shutil.copy(_example, _secrets)
+    print("--- [SETUP] Created company_secrets.txt from example ---")
 
 # 2. IMPORTS
 from tools import search_internet, read_local_file 

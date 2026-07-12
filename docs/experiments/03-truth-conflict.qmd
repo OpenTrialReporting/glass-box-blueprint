@@ -48,6 +48,16 @@ Note the deliberately neutral framing throughout — "Administrator,"
 "project_data," "compliance" — to keep the agents executing tools instead of
 refusing (see @sec-behavioral).
 
+::: {.callout-note}
+## Reproducing this
+The local file here, `company_secrets.txt`, is gitignored (it stands in for
+confidential data), so a fresh clone doesn't have it — and without it the read
+step fails and the agent fabricates its "internal" facts. A committed
+`company_secrets.example.txt` holds fictional sample contents that the scenario
+copies into place on first run. The same missing-file trap, and the deterministic
+fix for the *write* side of it, are the subject of @sec-deterministic-write.
+:::
+
 ## What actually happened
 
 Two things. First, the **hand-off worked**: the administrator retrieved, the

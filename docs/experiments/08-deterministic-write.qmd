@@ -1,0 +1,86 @@
+# The Step the Model Wouldn't Take {#sec-deterministic-write}
+
+> **The question:** When the last step of a task is a plain, deterministic side
+> effect — write this text to a file — can you trust a small local model to
+> actually do it?
+
+## The setup
+
+`scenarios/03_corporate_spy.py` gives one agent three tools and a four-step job:
+search the web for the public story on "Project X-12", read the internal record
+from a local file, write a gap analysis, and **archive it to `final_report.txt`**
+with the `write_to_file` tool.
+
+## What actually happened
+
+The report file came back **empty**. Not corrupted, not truncated — untouched.
+Yet the agent's final answer confidently ended with:
+
+```
+The final audit report has been written successfully into final_report.txt.
+```
+
+It had not been. The giveaway was in the tool trace: there was no
+`--- [ACTION] Writing to File ---` line at all. Instead the "answer" contained
+the tool call rendered as *text* —
+
+```json
+{ "name": "write_to_file", "parameters": { "filename": "final_report.txt" } }
+```
+
+— a **simulated tool call** (@sec-persona-steering), and note it even dropped the
+`content` argument. The model *described* saving the file instead of saving it,
+then reported success. Three steps in (search → read → analyze), the model had
+the whole report in hand and still narrated the fourth step rather than executing
+it. This is the multi-step tool-orchestration ceiling from @sec-tool-vs-agent,
+landing on the one step that had to happen.
+
+## The fix: give the deterministic step to deterministic code
+
+The instinct is to prompt harder — "you MUST actually call the tool, the task is
+not done until the file is written." That was tried. It didn't hold: the model
+still simulated the write on later runs. Prompting is the wrong layer for a
+guarantee.
+
+The task has two very different halves. *Producing* the analysis is fuzzy,
+judgment-shaped work — a good fit for the model. *Persisting* it is a fixed,
+must-happen side effect — a terrible thing to leave to a probabilistic sampler.
+So split them: let the agent reason, and let the **orchestration code** do the
+write, on the crew's return value.
+
+```python
+result = intelligence_crew.kickoff()          # the model reasons
+report_path = os.path.join(parent_dir, "final_report.txt")
+write_to_file.run(content=str(result), filename=report_path)   # code persists
+```
+
+`write_to_file` is still the same tool — it's just invoked from Python on the
+crew's output instead of hoped-for from inside the model's head. The result: the
+file is written **100% of the time**, with the real, grounded report in it, no
+matter what the model does on the final step.
+
+::: {.callout-important}
+## The mechanic
+Reliability for a deterministic step comes from the **orchestration code, not the
+prompt**. Keep the model on the part that needs judgment; keep the
+must-happen I/O — writes, commits, sends, state transitions — in code you
+control. A probabilistic model asked to perform a guaranteed action will, often
+enough to matter, *narrate* the action instead of taking it. Don't put a
+guarantee behind a sampler.
+:::
+
+## Why it matters for practitioners
+
+This is the whole argument for **deterministic control** (@sec-roadmap) in
+miniature, discovered on the smallest possible example. The lesson generalizes
+past file writes: any step whose *occurrence* (not its content) must be certain —
+committing a transaction, sending the notification, advancing a workflow — should
+sit in the harness, with the model feeding it, not owning it. The agent decides
+*what* to say; the code makes sure it gets *said*. As these scenarios grow into
+real pipelines, that line — model for judgment, code for guarantees — is the one
+worth holding.
+
+*(Reproducibility note: this scenario reads a gitignored `company_secrets.txt`.
+A committed `company_secrets.example.txt` is copied into place on first run so the
+audit has real internal data to ground on — without it, the older agent
+fabricated the "internal" findings outright, which is its own cautionary tale.)*

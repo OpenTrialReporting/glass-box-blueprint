@@ -53,6 +53,10 @@ With all three milestones met, **Module 5 is complete.**
 From probabilistic guessing to controlled workflows. Motivated directly by the
 multi-step unreliability documented in @sec-tool-vs-agent.
 
+A first concrete taste already exists: `03_corporate_spy.py` now performs its
+must-happen file write in orchestration code rather than trusting the model to
+call the tool (which it simulated instead). → @sec-deterministic-write
+
 - [ ] Transition from CrewAI to LangGraph
 - [ ] Cyclic graphs (the self-correction / review loop)
 - [ ] Human-in-the-loop (manual approval breakpoints)
