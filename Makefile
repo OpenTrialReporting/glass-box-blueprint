@@ -10,11 +10,12 @@ install:
 	$(PIP) install -r requirements.txt
 
 # Regenerate requirements.txt from requirements.in after editing direct deps.
+# --universal emits a cross-platform lock (with environment markers) so the same
+# file installs on Linux, macOS, and Windows; --python-version pins the
+# resolution target to the project's Python (must match CI's lock-check).
 lock:
-	$(PIP) install -q pip-tools
-	$(VENV)/bin/pip-compile requirements.in -o requirements.txt
+	uv pip compile --universal --python-version 3.12 requirements.in -o requirements.txt
 
 # Upgrade all pinned versions to their latest compatible releases.
 upgrade:
-	$(PIP) install -q pip-tools
-	$(VENV)/bin/pip-compile --upgrade requirements.in -o requirements.txt
+	uv pip compile --universal --python-version 3.12 --upgrade requirements.in -o requirements.txt

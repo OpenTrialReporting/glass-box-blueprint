@@ -69,10 +69,11 @@ multi-step unreliability documented in @sec-tool-vs-agent.
 
 | Layer | Choice |
 | :--- | :--- |
-| OS | macOS |
+| OS | macOS (primary); Windows 11 reproduced → @sec-windows-reproduction |
 | Inference engine | Ollama |
 | Framework | CrewAI |
 | Model | Llama 3.1 (8B) + custom `llama3.1-ctx16k` (see `Modelfile.llama3.1-ctx16k`) |
 | Document parsing | `pypdf` |
 | External APIs | Slack incoming webhook (via `requests`) |
+| Dependency lock | `uv pip compile --universal` (cross-platform, marker-preserving) |
 | IDE | Cursor / Jupyter |

@@ -15,6 +15,12 @@ with `cd docs && quarto preview` (requires the [Quarto CLI](https://quarto.org))
 
 ## Setup
 
+The project pins **Python 3.12** (a hard CrewAI requirement — see the
+Infrastructure module in the book) and locks its dependencies in a
+cross-platform `requirements.txt`.
+
+**macOS / Linux:**
+
 ```bash
 make install
 source venv/bin/activate
@@ -22,6 +28,20 @@ source venv/bin/activate
 
 `make install` creates `venv/` (if it doesn't already exist) and installs the
 pinned dependencies from `requirements.txt`.
+
+**Windows** (no `make`; the POSIX `venv/bin` paths don't apply). Use
+[uv](https://docs.astral.sh/uv/) directly:
+
+```powershell
+uv venv --python 3.12 .venv
+uv pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+```
+
+The lock file carries environment markers, so `uv pip install` automatically
+skips the Unix-only packages (e.g. `uvloop`) that can't build on Windows and
+pulls in the Windows-only ones (e.g. `pywin32`). The story behind that fix is
+written up as a Field Note ("Reproducing the Setup on Windows") in the book.
 
 You'll also need a local [Ollama](https://ollama.ai) server running with the
 `llama3.1` model pulled (`ollama pull llama3.1`). See "Ollama models" below
@@ -62,7 +82,14 @@ export SLACK_WEBHOOK_URL='https://hooks.slack.com/services/...'
 
 Direct dependencies are listed, unpinned, in `requirements.in`. The pinned,
 fully-resolved lock file used for installs is `requirements.txt`, generated
-with [pip-tools](https://github.com/jazzband/pip-tools)'s `pip-compile`.
+with [uv](https://docs.astral.sh/uv/)'s `uv pip compile --universal`.
+
+The `--universal` flag produces a **cross-platform** lock: every
+platform-specific dependency carries an environment marker (e.g.
+`uvloop==0.22.1 ; ... sys_platform != 'win32'`), so a single `requirements.txt`
+installs correctly on Linux, macOS, and Windows. (The project previously used
+pip-tools, whose `pip-compile` resolves only for the current platform and so
+produced a macOS-only lock that failed to install on Windows.)
 
 Don't hand-edit `requirements.txt` — it's generated and annotates every
 transitive package with a `# via` comment showing what pulled it in.
@@ -73,13 +100,21 @@ To add, remove, or change a direct dependency:
 2. Regenerate the lock file:
 
    ```bash
-   make lock
+   make lock          # macOS / Linux
+   ```
+
+   The `make` targets are POSIX-only. On Windows (or anywhere without `make`),
+   run the underlying command directly — it's identical to what `make lock` and
+   CI run:
+
+   ```powershell
+   uv pip compile --universal --python-version 3.12 requirements.in -o requirements.txt
    ```
 
 3. Install the updated lock file and commit both files:
 
    ```bash
-   make install
+   make install       # or, on Windows: uv pip install -r requirements.txt
    git add requirements.in requirements.txt
    git commit -m "Update dependencies"
    ```
@@ -87,15 +122,23 @@ To add, remove, or change a direct dependency:
 To upgrade all pinned versions to their latest compatible releases:
 
 ```bash
-make upgrade
+make upgrade          # or: uv pip compile --universal --python-version 3.12 --upgrade requirements.in -o requirements.txt
 ```
 
+The `--python-version 3.12` pin keeps the resolution deterministic and matches
+the [`check-requirements`](.github/workflows/check-requirements.yml) CI job,
+which recompiles the lock and fails if your committed `requirements.txt` is out
+of date.
+
 ### Makefile targets
+
+The Makefile is a convenience wrapper for macOS/Linux; each target maps to a
+`uv` command you can run directly on any platform (see above).
 
 | Target | Description |
 | --- | --- |
 | `make install` | Create `venv/` if needed, install pinned deps from `requirements.txt` |
-| `make lock` | Regenerate `requirements.txt` from `requirements.in` |
+| `make lock` | Regenerate `requirements.txt` from `requirements.in` (universal, Python 3.12) |
 | `make upgrade` | Regenerate `requirements.txt` with the latest compatible versions |
 
 ## Ollama models

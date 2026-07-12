@@ -25,6 +25,7 @@ book:
         - experiments/04-context-truncation.qmd
         - experiments/05-tool-vs-agent.qmd
         - experiments/06-external-api.qmd
+        - experiments/07-windows-reproduction.qmd
     - knowledge-base.qmd
     - roadmap.qmd
 

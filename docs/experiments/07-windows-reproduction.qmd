@@ -1,0 +1,154 @@
+# Reproducing the Setup on Windows {#sec-windows-reproduction}
+
+> **The question:** The whole project was built on macOS. When someone clones it
+> onto a Windows machine and runs the documented install, does it just work — and
+> if not, *why* not?
+
+Every earlier chapter assumed a macOS shell (@sec-infrastructure even catalogs
+the macOS-specific gotchas). This Field Note is the first time the environment
+itself is the experiment: take the repo to a fresh Windows 11 machine and try to
+stand it up. The install failed — and the failure turned out to be a precise,
+reproducible lesson about what a lock file actually guarantees.
+
+## The setup
+
+A clean Windows 11 box with [uv](https://docs.astral.sh/uv/) already installed.
+The plan was the obvious one: make a Python 3.12 virtual environment and install
+the pinned dependencies exactly as `requirements.txt` specifies them.
+
+```powershell
+uv venv --python 3.12 .venv
+uv pip install -r requirements.txt
+```
+
+## What actually happened
+
+Resolution succeeded, downloads started — and then the install died building a
+package nobody had deliberately asked for:
+
+```text
+Resolved 141 packages in 464ms
+   Building uvloop==0.22.1
+  × Failed to build `uvloop==0.22.1`
+  ╰─▶ Call to `setuptools.build_meta.build_wheel` failed (exit code: 1)
+
+      [stderr]
+      ...
+      RuntimeError: uvloop does not support Windows at the moment
+```
+
+`uvloop` is a drop-in, C-accelerated event loop for asyncio. It has no Windows
+support at all — not "no wheel," but *does not build*. And nothing in
+`requirements.in` mentions it. Tracing the `# via` annotation in the lock file
+shows where it came from:
+
+```text
+uvloop==0.22.1
+    # via uvicorn
+```
+
+`uvicorn` pulls `uvloop` in as an **optional** speedup on Unix. On Windows,
+uvicorn runs perfectly well without it (it falls back to the standard asyncio
+loop). So the dependency was never really required — it was required *on the
+machine the lock file was built on*.
+
+## The real cause: a lock file is only as portable as the resolver that made it
+
+Here is the line as it appeared in the original `requirements.txt`:
+
+```text
+uvloop==0.22.1
+    # via uvicorn
+```
+
+No condition. No marker. Read literally, it says *"install uvloop 0.22.1
+everywhere."* But `uvicorn` doesn't declare uvloop unconditionally — it declares
+it with an environment marker roughly equivalent to `sys_platform != 'win32'`.
+So where did the marker go?
+
+It was resolved away. The lock had been generated on macOS with pip-tools'
+`pip-compile`, and **pip-tools resolves only for the platform it runs on.** On
+macOS the marker `sys_platform != 'win32'` is true, so pip-tools evaluated it,
+decided "yes, include uvloop," and wrote the pin with the condition stripped.
+The macOS-ness of the build machine was silently baked into a line that looks
+platform-neutral.
+
+This is the trap: a `pip-compile` lock file *looks* like a portable manifest,
+but it's really a snapshot of one platform's resolution. "Pinned" is not the
+same as "portable." The pins are exact; the platform assumptions behind them are
+invisible.
+
+::: {.callout-important}
+## The mechanic
+A lock file is only as cross-platform as the resolver that produced it. A
+single-platform resolver (like pip-tools' `pip-compile`) encodes its own
+platform into the output by *evaluating away* environment markers — an
+unconditional pin can secretly mean "…on the OS where this was generated."
+Portability has to be a property of how the lock is generated, not something you
+hope to bolt on afterward.
+:::
+
+## The fix: resolve universally, not per-platform
+
+The durable fix is to generate the lock with a resolver that keeps environment
+markers instead of evaluating them. uv does this with `--universal`:
+
+```powershell
+uv pip compile --universal --python-version 3.12 requirements.in -o requirements.txt
+```
+
+`--universal` resolves for *all* platforms at once and preserves the markers, so
+the platform-specific packages come out correctly conditioned:
+
+```text
+uvloop==0.22.1 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+    # via uvicorn
+pywin32==312 ; sys_platform == 'win32'
+    # via ...
+colorama==0.4.6 ; os_name == 'nt' or sys_platform == 'win32'
+    # via ...
+```
+
+Now the *same* `requirements.txt` describes every platform: on Windows the
+installer skips `uvloop` and pulls in `pywin32`; on macOS it does the reverse.
+One file, no per-OS branches. Re-running the install with the universal lock:
+
+```text
+Checked 141 packages in 21ms
+```
+
+No build step, no `uvloop`, and `pywin32` present — because the markers told the
+installer exactly what belongs on this machine. `import crewai` then succeeds,
+and the scenarios run.
+
+`--python-version 3.12` is the second half of the fix. Dependency resolution is
+sensitive to the target Python (with 3.14 vs 3.12, one transitive package
+resolved to a different patch version), so pinning the interpreter keeps the
+lock deterministic across machines — and keeps it matching the
+`check-requirements` CI job, which recompiles the lock and fails if it drifts.
+
+## The smaller Windows garnishes
+
+Two other macOS assumptions surfaced on the way, both minor once named:
+
+- **`make` isn't there.** The `Makefile` is a POSIX convenience wrapper using
+  `venv/bin/...` paths; Windows has neither `make` nor that layout. Every target
+  maps to a plain `uv` command you can run directly, which is now what the README
+  documents for Windows.
+- **The newest Python isn't the right Python.** The machine's default
+  interpreter was 3.14; CrewAI is pinned to 3.12 (@sec-infrastructure). Creating
+  the venv with `uv venv --python 3.12` sidesteps it — the same "pin the
+  interpreter explicitly" lesson from the macOS setup, just wearing a different
+  version number.
+
+## Why it matters for practitioners
+
+The headline isn't "uvloop doesn't build on Windows" — that's a footnote. The
+transferable lesson is about a false sense of security: a committed lock file
+feels like the *reproducible* part of a project, the thing you can trust to
+behave identically everywhere. But a lock built by a single-platform resolver
+quietly encodes the OS it was born on, and that assumption stays invisible right
+up until it detonates on someone else's machine. If you want a lock that travels,
+generate it universally (markers preserved) and pin the resolution's Python
+version — then "it installs on my machine" finally means "it installs on theirs,"
+which is the whole point of committing the lock in the first place.

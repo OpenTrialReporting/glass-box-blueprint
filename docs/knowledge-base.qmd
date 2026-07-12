@@ -16,6 +16,15 @@ type-hint support. → @sec-infrastructure
 bypassing Pydantic validation errors that arise when passing typed LLM objects.
 Convenient and stable — but see its blind spot below. → @sec-tooling
 
+**A lock file is only as portable as the resolver that made it.** A
+single-platform resolver (pip-tools' `pip-compile`) *evaluates away* environment
+markers, so an unconditional pin can secretly mean "…on the OS where this was
+generated" — the lock installs cleanly at home and detonates on another
+platform (`uvloop` won't build on Windows). Generate the lock universally
+(`uv pip compile --universal`, markers preserved) and pin the resolution's Python
+version so it's deterministic and truly cross-platform. "Pinned" ≠ "portable."
+→ @sec-windows-reproduction
+
 ## Agentic tooling
 
 **Build resilient tools on raw libraries.** A custom `@tool` written against the
