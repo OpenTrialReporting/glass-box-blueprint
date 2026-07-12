@@ -208,6 +208,47 @@ locale. Verifying a port means driving something end-to-end, not just watching
 `pip` finish.
 :::
 
+## The verification's own trap: `MAX_PATH`
+
+Re-running the whole thing *from scratch* in a throwaway folder — to prove a
+clean clone works, not just the already-populated dev environment — almost
+produced a false negative. The fresh `import crewai` blew up like this:
+
+```text
+ModuleNotFoundError: No module named
+  'crewai.rag.embeddings.providers.sentence_transformer.sentence_transformer_provider'
+```
+
+The twist: **that file is right there on disk.** `ls` shows it; the working dev
+environment imports it fine. Chasing it deeper, a *different* package failed the
+same impossible way — `opentelemetry.sdk.metrics._internal.exponential_histogram.mapping.exponent_mapping`,
+another file that plainly exists. Two packages, deep module trees, both reporting
+a present file as missing, only in the throwaway environment.
+
+The common factor was the *location*: the scratch venv sat about 175 characters
+deep, and Windows' default path limit is **260 characters** (`MAX_PATH`). Add a
+deeply-nested module path like the two above and the full filename sails past
+260 — so the import machinery's file open fails, and Python renders that as
+"module not found" even though a directory listing (a different syscall) still
+shows the file. The dev checkout, at a short path, never came close to the limit.
+
+Recreating the same clean install under a short path imported cleanly and ran
+the scenario end-to-end — confirming the instructions are sound and the limit,
+not the lock, was the culprit. The fix for users is to keep the checkout path
+short (or enable Windows long-path support); the fix for *this experiment* was to
+not run the verification from a pathologically deep temp directory.
+
+::: {.callout-warning}
+## The mechanic
+On Windows, a `ModuleNotFoundError` for a file that demonstrably exists is a
+`MAX_PATH` tell, not a packaging bug. Deep dependency trees (`crewai`,
+`opentelemetry`, …) push nested module files past the 260-character limit, and
+the import error names the *module*, hiding the real cause. It also means a
+verification can fail for a reason that has nothing to do with what you're
+verifying — reproduce at a realistic path before trusting a "from scratch"
+failure.
+:::
+
 ## Why it matters for practitioners
 
 The headline isn't "uvloop doesn't build on Windows" — that's a footnote. The

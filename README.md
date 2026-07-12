@@ -31,12 +31,12 @@ pinned dependencies from `requirements.txt`.
 
 **Windows** (no `make`; the POSIX `venv/bin` paths don't apply). Use
 [uv](https://docs.astral.sh/uv/) directly. First install uv itself, if you
-don't already have it (either works):
+don't already have it. The standalone installer works everywhere:
 
 ```powershell
-winget install --id=astral-sh.uv -e
-# or, without winget:
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+# or, if you have the winget package manager:
+winget install --id=astral-sh.uv -e
 ```
 
 Then create the environment and install the dependencies. `uv` will fetch a
@@ -47,6 +47,14 @@ uv venv --python 3.12 .venv
 uv pip install -r requirements.txt
 .venv\Scripts\Activate.ps1
 ```
+
+> **Keep the checkout path short.** Windows' default 260-character path limit
+> (`MAX_PATH`) trips deeply-nested dependencies: from a long, deeply-nested
+> folder, imports of files under packages like `crewai` or `opentelemetry` fail
+> with cryptic `ModuleNotFoundError`s *for files that exist on disk*. Clone to a
+> short path (e.g. `C:\dev\glass-box-blueprint`), or enable long-path support
+> (set the `LongPathsEnabled` registry value and `git config --system
+> core.longpaths true`).
 
 The lock file carries environment markers, so `uv pip install` automatically
 skips the Unix-only packages (e.g. `uvloop`) that can't build on Windows and
