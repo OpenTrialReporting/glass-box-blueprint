@@ -141,6 +141,73 @@ Two other macOS assumptions surfaced on the way, both minor once named:
   interpreter explicitly" lesson from the macOS setup, just wearing a different
   version number.
 
+## Verified end-to-end — and one more Windows tax
+
+A clean install proves the *environment* reproduces; it doesn't prove an agent
+actually *runs*. So the last step was to pull the model and run the very first
+scenario against it:
+
+```powershell
+ollama pull llama3.1
+python scenarios\01_market_analyst.py
+```
+
+The agent connected to the local model and fired its search tool — and then the
+run tripped on a second, unrelated Windows assumption:
+
+```text
+[CrewAIEventsBus] Sync handler error in on_agent_logs_started:
+'charmap' codec can't encode character '\U0001f916' in position 1
+```
+
+`\U0001f916` is 🤖. CrewAI decorates its console output with emoji, and Python
+on Windows defaults its standard streams to the legacy `cp1252` ("charmap")
+encoding, which has no code point for them. The error is swallowed by CrewAI's
+event bus, so the crew doesn't crash — but the emoji-framed agent logs and the
+final-answer panel silently vanish, which looks like the run half-failed.
+
+The fix is to put Python in UTF-8 mode, which switches the standard streams to
+UTF-8 regardless of the system locale:
+
+```powershell
+$env:PYTHONUTF8 = "1"      # or run: python -X utf8 scenarios\01_market_analyst.py
+python scenarios\01_market_analyst.py
+```
+
+With that set, the same scenario runs top to bottom — model call, tool call,
+and the framed final answer all rendering cleanly:
+
+```text
+┌───────────── 🤖 Agent Started ─────────────┐
+│  Agent: Senior Market Analyst              │
+│  Task: Search for recent news on 'AI       │
+│  Agents 2024'. Identify the top 3          │
+│  breakthroughs ...                         │
+└────────────────────────────────────────────┘
+--- [ACTION] Searching Web for: AI Agents 2024 recent news and breakthroughs ---
+Tool search_internet executed with result: ...
+┌─────────── ✅ Agent Final Answer ───────────┐
+│  Agent: Senior Market Analyst              │
+│  Final Answer:                             │
+│  Based on the search results, here are the │
+│  top 3 breakthroughs in AI agents ...      │
+└────────────────────────────────────────────┘
+```
+
+The whole local stack — CrewAI, the `tools.py` toolbox, the `sys.path` shim,
+and an Ollama-served Llama 3.1 — now runs end-to-end on Windows. (The
+`cp1252` default is a locale setting, so this bites *console output* generally,
+not just this project; UTF-8 mode is the blanket fix.)
+
+::: {.callout-note}
+## Practitioner takeaway
+"It installed" and "it runs" are separate claims on a new platform, and each can
+fail for its own reason. The install failed on a *build* assumption baked into
+the lock; the first run failed on a *console-encoding* assumption baked into the
+locale. Verifying a port means driving something end-to-end, not just watching
+`pip` finish.
+:::
+
 ## Why it matters for practitioners
 
 The headline isn't "uvloop doesn't build on Windows" — that's a footnote. The

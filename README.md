@@ -43,6 +43,16 @@ skips the Unix-only packages (e.g. `uvloop`) that can't build on Windows and
 pulls in the Windows-only ones (e.g. `pywin32`). The story behind that fix is
 written up as a Field Note ("Reproducing the Setup on Windows") in the book.
 
+On Windows, also run the scenarios with **UTF-8 mode enabled** so CrewAI's
+emoji-laden console output doesn't trip the default `cp1252` codec (a
+`'charmap' codec can't encode character` error). Either pass `-X utf8` per run
+or set it once for the session:
+
+```powershell
+$env:PYTHONUTF8 = "1"      # for the current shell
+python scenarios\01_market_analyst.py
+```
+
 You'll also need a local [Ollama](https://ollama.ai) server running with the
 `llama3.1` model pulled (`ollama pull llama3.1`). See "Ollama models" below
 for an additional one-time setup step needed for the document summarizer.
