@@ -160,6 +160,20 @@ snippets tidied into headline-like paraphrases. Those are the model's ceiling,
 not the prompt's: you can constrain a small local model into *honesty* far more
 reliably than into *rigor*.
 
+The label-vs-reason contradiction was the most fixable of these, and it responded
+to a *format* change rather than more persuasion. One run had filed every claim
+under a single `Substantiated:` heading while the reasons underneath plainly
+described thin or absent evidence. Tightening `expected_output` to force **one
+bracketed label per line** — and stating outright that "if the reason says the
+evidence is thin, the label must be `[Unsubstantiated (marketing)]`" — brought
+most runs into a clean, self-consistent list (an OpenAI mission statement and a
+"most advanced AI" line correctly labeled `[Unsubstantiated (marketing)]`, a
+named product `[Substantiated]`, then `Overall: mixed evidence.`). But "most" is
+the honest word: about one run in three still collapses the format or over-labels
+an aspirational claim — once even crediting a claim to "a report by Gartner" that
+may not have been in the results. A stricter output contract *raises the floor*;
+it does not make an 8B model deterministic.
+
 ::: {.callout-important}
 ## The corrected mechanic
 Persona reliably steers the **form** of the output; it does not, on its own,

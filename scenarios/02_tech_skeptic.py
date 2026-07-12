@@ -57,9 +57,17 @@ critical_task = Task(
         "result — never merely because the wording sounds confident."
     ),
     expected_output=(
-        "A short report of the claims found in the search results. Label each "
-        "'Substantiated' or 'Unsubstantiated (marketing)', with a one-line reason "
-        "that refers only to the retrieved text. If evidence is thin, say so."
+        "A numbered list with ONE line per claim, each line in exactly this "
+        "format:\n"
+        "  N. [Substantiated] <claim> -- <one-line reason from the retrieved text>\n"
+        "  N. [Unsubstantiated (marketing)] <claim> -- <one-line reason>\n"
+        "Every claim gets its own bracketed label on its own line; never group "
+        "claims under a single heading. The label must agree with the reason: use "
+        "[Substantiated] only when the reason cites a concrete mechanism, "
+        "benchmark, number, or named result from the text -- if the reason says the "
+        "evidence is thin, absent, or promotional, the label must be "
+        "[Unsubstantiated (marketing)]. Finish with one final line: "
+        "'Overall: <thin|mixed|solid> evidence.'"
     ),
     agent=skeptic
 )
