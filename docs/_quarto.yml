@@ -4,7 +4,7 @@ project:
 book:
   title: "The Glass Box Blueprint"
   subtitle: "A Practitioner's Journey Building Local AI Agents"
-  author: "agentexample"
+  author: "Lovemore Gakava"
   date: today
   repo-url: https://github.com/
   chapters:
