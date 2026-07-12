@@ -1,5 +1,9 @@
 # agentexample
 
+> 🚧 **Work in progress.** This is a living learning project, actively evolving —
+> code, docs, and conclusions may change as it grows. See the roadmap in the book
+> (`docs/`) for what's done and what's pending.
+
 A local, CrewAI-based agent playground: single- and multi-agent scenarios
 run against a local Ollama model (Llama 3.1), backed by a shared toolbox
 (`tools.py`) of web search, local file read/write, PDF parsing, Python code

@@ -1,5 +1,16 @@
 # Preface {.unnumbered}
 
+::: {.callout-important}
+## 🚧 Work in progress
+This is a **living document** — a hands-on learning journey that is actively
+being written as the project grows, not a finished reference. Some modules are
+complete and others are still ahead; the code, examples, and even the
+conclusions may be revised as I learn more. The [Roadmap](roadmap.qmd) shows
+exactly what's done and what's pending, and the date under the title reflects the
+last time these pages were rebuilt. If you spot something wrong or out of date,
+that's expected — corrections and feedback are welcome.
+:::
+
 This book documents a hands-on journey building local, autonomous AI agents
 using open-source models — no cloud APIs, no black boxes. The goal is a
 "Glass Box" approach: every mechanic (reasoning, tool-use, architecture,
