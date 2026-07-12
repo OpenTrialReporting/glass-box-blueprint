@@ -65,10 +65,110 @@ reasoning, changing its **filtering criteria**. The same model + same tool +
 different backstory = a different cognitive mode: summarization vs. verification.
 :::
 
+::: {.callout-warning}
+## Later correction
+That conclusion was too generous. Running this skeptic repeatedly on a real
+machine told a more complicated story: unconstrained, the persona produced
+*skepticism theater* — the **form** of verification (verdict labels, a
+"two-source" rule) wrapped around **fabricated** substance. The mechanic above
+holds for what the output *looks like*; making it hold for what the output
+*is* took a rewrite. See @sec-persona-revisited.
+:::
+
 ## Why it matters for practitioners
 
 Persona is a cheap, powerful control surface. Before reaching for a different
 model or a more elaborate tool chain, ask whether the behavior you want is really
-a *filtering* change — and if so, encode it in the backstory. "You only believe a
-claim with two independent sources" is a one-line change that turns a summarizer
-into an auditor.
+a *filtering* change — and if so, encode it in the backstory. But "cheap" cuts
+both ways: as @sec-persona-revisited shows, a *charged* persona can also cheaply
+steer a small model straight into hallucination. Persona sets the mode; it does
+not, by itself, guarantee the model does the work honestly.
+
+## Revisited: it was skepticism theater {#sec-persona-revisited}
+
+Months later, run on Windows against the same Llama 3.1 (see
+@sec-windows-reproduction), this skeptic failed — not by being insufficiently
+grumpy, but in three distinct and instructive ways across just three runs.
+
+**It skipped the tool entirely.** One run produced no search at all; its
+"Final Answer" contained the tool call rendered as *text* —
+
+```json
+{ "name": "search_internet", "parameters": { "query": "..." } }
+```
+
+— followed by three invented breakthroughs ("Nvidia XLA", "MIT Self-Modifying
+Memory") attributed to invented sources. A textbook **simulated tool call**
+(@sec-tool-vs-agent), and pure hallucination.
+
+**It fabricated even when it did search.** Other runs called the tool, got back
+real (but thin, promotional) snippets, and then manufactured citations to match:
+fake titles with fake years, "PCMag", "Forrester", and a nonexistent expert,
+*"Dr. Jim Fendley."*
+
+**Its verdicts contradicted its own reasoning.** One run argued Google's Gemini
+was *"evolutionary, not revolutionary… hype stems from slick marketing"* — and
+then labeled it **Genuine**. It performed the *ritual* of skepticism while
+reaching the opposite conclusion.
+
+### Why the original persona backfired
+
+Two root causes, both already documented elsewhere in this book:
+
+1. **The charged language violated the "boring prompting" principle**
+   (@sec-behavioral). "Cynical… hates hype… *expose*… blunt, unimpressed" is
+   exactly the high-intensity framing that trips a small model into simulated
+   tool calls and confabulation. The skeptic's personality was sabotaging its
+   reliability.
+2. **The tool made the persona's own rule impossible to keep honestly.** The
+   backstory demanded "evidence from at least two different sources," but
+   `search_internet` returns body text with **no titles or URLs** — the model
+   never *receives* a source identity. Told to cite two sources and handed none,
+   it invented them. The rule didn't produce verification; it produced fiction.
+
+### The fix (`02_tech_skeptic.py` v4.0)
+
+The rewrite keeps the goal — evidence-based skepticism — but changes *how* it's
+asked for:
+
+- **Neutral, procedural persona.** "Technology Due-Diligence Reviewer" that
+  "assesses each claim strictly against the evidence in front of you," instead of
+  a cynic who "hates hype." Boring on purpose.
+- **Drop the impossible rule; add a grounding constraint.** No more "two
+  sources." Instead: work *only* from the text the tool returned, and never
+  introduce companies, sources, dates, or quotes that aren't in it. Prefer
+  reporting "insufficient evidence" over inventing support.
+- **Judge evidence, not confidence.** Treat superlative/aspirational phrasing
+  ("most advanced", "will lead to AGI") as a *marketing signal*, not proof —
+  label a claim "Substantiated" only when the text gives a concrete mechanism,
+  benchmark, number, or named result.
+
+### What the fix did — and didn't — buy
+
+Across repeated runs the rewrite **eliminated the dangerous failures**: no more
+simulated tool calls, no more fabricated citations. The clearest proof came from
+a run where the search returned nothing — the old persona would have invented
+three breakthroughs; the new one simply reported it *"was unable to retrieve any
+relevant articles."* Honesty over theater. And the "judge evidence, not
+confidence" rule flipped the telling cases: an OpenAI AGI *mission statement* and
+a bare "most advanced AI" now land as **Unsubstantiated (marketing)**, where the
+old version rubber-stamped them "Genuine."
+
+What the rewrite **could not** buy was consistency. The 8B model still slips
+occasionally — a verdict label that contradicts its own one-line reason, or
+snippets tidied into headline-like paraphrases. Those are the model's ceiling,
+not the prompt's: you can constrain a small local model into *honesty* far more
+reliably than into *rigor*.
+
+::: {.callout-important}
+## The corrected mechanic
+Persona reliably steers the **form** of the output; it does not, on its own,
+guarantee the **substance**. With a small model a *charged* persona actively
+degrades reliability, and a persona rule the tool can't support (cite two
+sources it never returns) manufactures the very fabrication it was meant to
+prevent. The durable controls are the boring ones: neutral language, an explicit
+grounding constraint ("only what the tool returned"), and verdict criteria tied
+to evidence rather than tone. This is the same conclusion the whole project keeps
+arriving at — reliability is engineered, not personified — and it points straight
+at deterministic control (@sec-roadmap).
+:::

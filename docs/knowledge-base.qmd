@@ -45,7 +45,13 @@ silent empty string, so the caller can distinguish *success-but-empty* from
 
 **The backstory is a cognitive filter, not roleplay.** Switching a persona from
 "Analyst" to "Skeptic" changes the agent's *filtering criteria* — from
-summarization mode to verification mode. → @sec-persona-steering
+summarization mode to verification mode. But persona steers the *form* of the
+output, not its *substance*: on a small local model a **charged** persona
+("cynical… hates hype… expose") backfires into simulated tool calls and
+fabricated sources, and a persona rule the tool can't support (cite two sources
+it never returns) manufactures fabrication. The durable controls are neutral
+language, an explicit grounding constraint ("only what the tool returned"), and
+verdicts tied to evidence, not tone. → @sec-persona-steering, @sec-persona-revisited
 
 **The "Boring" prompting principle.** High-intensity words (Spy, Secret, Heist,
 Extract) trip RLHF safety guardrails and cause refusals or simulated tool calls.
